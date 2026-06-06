@@ -125,12 +125,11 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                     Email Address
                   </Label>
                   <Input
-                    type="email"
-                    disabled={isLoading}
-                    value={roles.find(r => r.id === activeRole)?.email}
-                    readOnly
-                    className="rounded-2xl px-6 py-6 bg-slate-50 border-slate-200 font-semibold text-slate-900 focus-visible:ring-blue-500/20"
-                  />
+                  type="email"
+                   disabled={isLoading}
+                   placeholder={roles.find(r => r.id === activeRole)?.email}
+                   className="rounded-2xl px-6 py-6 bg-slate-50 border-slate-200 font-semibold text-slate-900 focus-visible:ring-blue-500/20"
+/>
                 </div>
 
                 <div className="space-y-2">
@@ -140,7 +139,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
                   <Input
                     type="password"
                     disabled={isLoading}
-                    defaultValue="password"
+                    placeholder="Enter your password"
                     className="rounded-2xl px-6 py-6 bg-slate-50 border-slate-200 font-semibold text-slate-900 focus-visible:ring-blue-500/20"
                   />
                 </div>

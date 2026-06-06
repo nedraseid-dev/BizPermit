@@ -22,13 +22,12 @@ function AppContent() {
   const [currentPage, setCurrentPage] = useState<string>('login');
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
   const [selectedPermitId, setSelectedPermitId] = useState<string | null>(null);
-
+  const [userEmail, setUserEmail] = useState<string>('');
   // User mock data based on role
   const mockUser = {
     name: role === 'admin' ? 'Lidya Girma' : role === 'clerk' ? 'Kassahun Tadesse' : 'Dawit Bekele',
     role: role === 'admin' ? 'System Admin' : role === 'clerk' ? 'Municipal Clerk' : 'Business Owner',
-    email: role === 'admin' ? 'admin@addisababa.gov.et' : role === 'clerk' ? 'clerk.bole@aaca.gov.et' : 'dawit.bekele@habesha.com'
-  };
+    email: userEmail  };
 
   useEffect(() => {
     const path = window.location.pathname;
@@ -37,10 +36,11 @@ function AppContent() {
     }
   }, []);
 
-  const handleLogin = (userRole: Role) => {
-    setRole(userRole);
-    setCurrentPage(userRole === 'owner' ? 'owner-portal' : 'dashboard');
-  };
+  const handleLogin = (userRole: Role, email: string) => {
+  setRole(userRole);
+  setUserEmail(email);
+  setCurrentPage(userRole === 'owner' ? 'owner-portal' : 'dashboard');
+};
 
   const handleLogout = () => {
     setRole('guest');
