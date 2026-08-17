@@ -7,19 +7,39 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'P22 Mackinac W01 Book', 'Georgia', serif;
   --font-ethiopic: "Noto Sans Ethiopic", sans-serif;
 
-  --color-brand-primary: #0F172A; /* Slate 900 */
-  --color-brand-accent: #3B82F6;  /* Blue 500 */
-  --color-brand-gold: #EAB308;    /* Yellow 500 */
-  --color-brand-bg: #F8FAFC;      /* Slate 50 */
+  --color-brand-primary: #191919;
+  --color-brand-accent: #191919;
+  --color-brand-bg: #F4F3F3;
   --color-brand-surface: #FFFFFF;
+}
+
+@font-face {
+  font-family: 'P22 Mackinac W01 Book';
+  src: url('https://db.onlinewebfonts.com/t/9d4d074c9335825a23cce178ee03b498.eot');
+  src: url('https://db.onlinewebfonts.com/t/9d4d074c9335825a23cce178ee03b498.eot?#iefix') format('embedded-opentype'),
+       url('https://db.onlinewebfonts.com/t/9d4d074c9335825a23cce178ee03b498.woff2') format('woff2'),
+       url('https://db.onlinewebfonts.com/t/9d4d074c9335825a23cce178ee03b498.woff') format('woff'),
+       url('https://db.onlinewebfonts.com/t/9d4d074c9335825a23cce178ee03b498.ttf') format('truetype'),
+       url('https://db.onlinewebfonts.com/t/9d4d074c9335825a23cce178ee03b498.svg#P22 Mackinac W01 Book') format('svg');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
 }
 
 @layer base {
   body {
-    @apply font-sans antialiased bg-background text-foreground;
+    @apply font-sans antialiased bg-white text-[#191919];
+    font-family: 'Inter', sans-serif;
+  }
+  .font-serif {
+    font-family: 'P22 Mackinac W01 Book', 'Georgia', serif;
+  }
+  .font-sans {
+    font-family: 'Inter', sans-serif;
   }
 
   button, a {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { BoomerangLanding } from './components/BoomerangLanding';
 import AuthPage from './pages/AuthPage';
 import AdminShell from './components/AdminShell';
 import AdminDashboard from './pages/AdminDashboard';
@@ -19,7 +20,7 @@ type Role = 'admin' | 'clerk' | 'owner' | 'guest';
 
 function AppContent() {
   const [role, setRole] = useState<Role>('guest');
-  const [currentPage, setCurrentPage] = useState<string>('login');
+  const [currentPage, setCurrentPage] = useState<string>('landing');
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
   const [selectedPermitId, setSelectedPermitId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string>('');
@@ -37,14 +38,14 @@ function AppContent() {
   }, []);
 
   const handleLogin = (userRole: Role, email: string) => {
-  setRole(userRole);
-  setUserEmail(email);
-  setCurrentPage(userRole === 'owner' ? 'owner-portal' : 'dashboard');
-};
+    setRole(userRole);
+    setUserEmail(email);
+    setCurrentPage(userRole === 'owner' ? 'owner-portal' : 'dashboard');
+  };
 
   const handleLogout = () => {
     setRole('guest');
-    setCurrentPage('login');
+    setCurrentPage('landing');
     setSelectedBusinessId(null);
     setSelectedPermitId(null);
   };
@@ -75,12 +76,26 @@ function AppContent() {
     }
   };
 
+  if (currentPage === 'landing') {
+    return (
+      <BoomerangLanding
+        onBookDemo={() => setCurrentPage('login')}
+        onNavigateToApp={() => setCurrentPage('login')}
+      />
+    );
+  }
+
   if (currentPage === 'qr-verify') {
     return <QRVerifyPage />;
   }
 
   if (role === 'guest' || currentPage === 'login') {
-    return <AuthPage onLogin={handleLogin} />;
+    return (
+      <AuthPage
+        onLogin={handleLogin}
+        onBackToLanding={() => setCurrentPage('landing')}
+      />
+    );
   }
 
   if (role === 'owner' || currentPage === 'owner-portal') {

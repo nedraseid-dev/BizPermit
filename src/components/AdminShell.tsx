@@ -51,18 +51,20 @@ export default function AdminShell({ children, currentPage, onPageChange, onLogo
   ];
 
   return (
-    <div className="min-h-screen bg-[#F3F4F6] flex overflow-hidden">
-      {/* Sidebar - Locked Visible */}
+    <div className="min-h-screen bg-[#F4F3F3] text-[#191919] flex overflow-hidden font-sans">
+      {/* Sidebar - Monochromatic Boomerang Dark */}
       <aside 
-        className="bg-slate-900 text-white w-64 flex-shrink-0 relative z-50 flex flex-col"
+        className="bg-[#191919] text-white w-64 flex-shrink-0 relative z-50 flex flex-col"
       >
-        <div className="p-8 border-b border-white/5 flex items-center gap-3">
-          <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center flex-shrink-0">
-             <ShieldCheck size={24} />
-          </div>
+        <div className="p-8 border-b border-white/10 flex items-center gap-3 cursor-pointer" onClick={() => onPageChange('landing')}>
+          <svg viewBox="0 0 256 256" fill="currentColor" className="w-6 h-6 text-white flex-shrink-0">
+            <path d="M 144 256 L 27.598 256 L 144 139.598 Z" />
+            <path d="M 256 207.5 L 200 256 L 200 56 L 0 56 L 48 0 L 256 0 Z" />
+            <path d="M 0 204.402 L 0 112 L 92.402 112 Z" />
+          </svg>
           <div>
-            <h1 className="font-black text-lg tracking-tight whitespace-nowrap">BizPermit</h1>
-            <p className="text-[10px] font-bold text-blue-400 tracking-wider whitespace-nowrap uppercase">Addis Ababa City</p>
+            <h1 className="font-semibold text-base tracking-tight text-white whitespace-nowrap">Boomerang</h1>
+            <p className="text-[10px] font-medium text-white/50 tracking-wider whitespace-nowrap uppercase">Financial AI Platform</p>
           </div>
         </div>
 
@@ -72,31 +74,31 @@ export default function AdminShell({ children, currentPage, onPageChange, onLogo
               key={item.id}
               onClick={() => onPageChange(item.id)}
               className={`
-                w-full flex items-center gap-4 px-4 py-3.5 rounded-xl text-sm font-bold transition-all cursor-pointer group relative
-                ${currentPage === item.id ? 'bg-blue-600/10 text-blue-400' : 'text-slate-400 hover:bg-white/5 hover:text-white'}
+                w-full flex items-center gap-4 px-4 py-3.5 rounded-xl text-sm font-medium transition-all cursor-pointer group relative
+                ${currentPage === item.id ? 'bg-white/15 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'}
               `}
             >
               {currentPage === item.id && (
-                <motion.div layoutId="navIndicator" className="absolute left-0 w-1 h-6 bg-blue-500 rounded-full" />
+                <motion.div layoutId="navIndicator" className="absolute left-0 w-1 h-6 bg-white rounded-full" />
               )}
-              <item.icon size={20} className={currentPage === item.id ? 'text-blue-500' : 'text-slate-500 group-hover:text-slate-300'} />
+              <item.icon size={20} className={currentPage === item.id ? 'text-white' : 'text-white/40 group-hover:text-white/80'} />
               {item.label}
             </button>
           ))}
         </nav>
 
-        <div className="p-4 border-t border-white/5">
+        <div className="p-4 border-t border-white/10">
           <div className="bg-white/5 rounded-2xl p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-bold text-white shadow-lg overflow-hidden">
+            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center font-bold text-white shadow-lg overflow-hidden">
                <User size={20} />
             </div>
             <div className="overflow-hidden">
-              <p className="font-bold text-sm truncate">{user.name}</p>
-              <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{user.role}</p>
+              <p className="font-medium text-sm truncate text-white">{user.name}</p>
+              <p className="text-[10px] font-medium text-white/50 uppercase tracking-widest">{user.role}</p>
             </div>
             <button 
               onClick={onLogout}
-              className="ml-auto p-2 text-slate-500 hover:text-rose-400 transition-colors cursor-pointer"
+              className="ml-auto p-2 text-white/40 hover:text-white transition-colors cursor-pointer"
             >
               <LogOut size={18} />
             </button>
