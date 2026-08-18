@@ -11,10 +11,13 @@
   --font-serif: 'P22 Mackinac W01 Book', 'Georgia', serif;
   --font-ethiopic: "Noto Sans Ethiopic", sans-serif;
 
-  --color-brand-primary: #191919;
-  --color-brand-accent: #191919;
-  --color-brand-bg: #F4F3F3;
-  --color-brand-surface: #FFFFFF;
+  --color-brand-primary: #1A5D46;
+  --color-brand-sidebar: #0F0F0F;
+  --color-brand-bg: #F4F5F7;
+  --color-brand-card: #FAFAFA;
+  --color-status-active: #22C55E;
+  --color-status-pending: #F59E0B;
+  --color-status-rejected: #EF4444;
 }
 
 @font-face {
@@ -32,7 +35,7 @@
 
 @layer base {
   body {
-    @apply font-sans antialiased bg-white text-[#191919];
+    @apply font-sans antialiased bg-[#F4F5F7] text-[#0F172A];
     font-family: 'Inter', sans-serif;
   }
   .font-serif {

@@ -51,20 +51,20 @@ export default function AdminShell({ children, currentPage, onPageChange, onLogo
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F3F3] text-[#191919] flex overflow-hidden font-sans">
-      {/* Sidebar - Monochromatic Boomerang Dark */}
+    <div className="min-h-screen bg-[#0C0C0C] text-[#E5C158] flex overflow-hidden font-sans">
+      {/* Sidebar - Gold & Dark Charcoal */}
       <aside 
-        className="bg-[#191919] text-white w-64 flex-shrink-0 relative z-50 flex flex-col"
+        className="bg-[#080808] border-r border-[#C5A059]/20 text-[#E5C158] w-64 flex-shrink-0 relative z-50 flex flex-col"
       >
-        <div className="p-8 border-b border-white/10 flex items-center gap-3 cursor-pointer" onClick={() => onPageChange('landing')}>
-          <svg viewBox="0 0 256 256" fill="currentColor" className="w-6 h-6 text-white flex-shrink-0">
+        <div className="p-8 border-b border-[#C5A059]/20 flex items-center gap-3 cursor-pointer" onClick={() => onPageChange('landing')}>
+          <svg viewBox="0 0 256 256" fill="currentColor" className="w-6 h-6 text-[#D4AF37] flex-shrink-0">
             <path d="M 144 256 L 27.598 256 L 144 139.598 Z" />
             <path d="M 256 207.5 L 200 256 L 200 56 L 0 56 L 48 0 L 256 0 Z" />
             <path d="M 0 204.402 L 0 112 L 92.402 112 Z" />
           </svg>
           <div>
-            <h1 className="font-semibold text-base tracking-tight text-white whitespace-nowrap">Boomerang</h1>
-            <p className="text-[10px] font-medium text-white/50 tracking-wider whitespace-nowrap uppercase">Financial AI Platform</p>
+            <h1 className="font-semibold text-base tracking-tight text-[#E5C158] whitespace-nowrap">Boomerang</h1>
+            <p className="text-[10px] font-medium text-[#C5A059] tracking-wider whitespace-nowrap uppercase">Financial AI Platform</p>
           </div>
         </div>
 
@@ -75,30 +75,30 @@ export default function AdminShell({ children, currentPage, onPageChange, onLogo
               onClick={() => onPageChange(item.id)}
               className={`
                 w-full flex items-center gap-4 px-4 py-3.5 rounded-xl text-sm font-medium transition-all cursor-pointer group relative
-                ${currentPage === item.id ? 'bg-white/15 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'}
+                ${currentPage === item.id ? 'bg-[#C5A059]/15 text-[#E5C158] font-semibold' : 'text-[#A39171] hover:bg-[#141414] hover:text-[#E5C158]'}
               `}
             >
               {currentPage === item.id && (
-                <motion.div layoutId="navIndicator" className="absolute left-0 w-1 h-6 bg-white rounded-full" />
+                <motion.div layoutId="navIndicator" className="absolute left-0 w-1 h-6 bg-[#D4AF37] rounded-full" />
               )}
-              <item.icon size={20} className={currentPage === item.id ? 'text-white' : 'text-white/40 group-hover:text-white/80'} />
+              <item.icon size={20} className={currentPage === item.id ? 'text-[#D4AF37]' : 'text-[#A39171] group-hover:text-[#E5C158]'} />
               {item.label}
             </button>
           ))}
         </nav>
 
-        <div className="p-4 border-t border-white/10">
-          <div className="bg-white/5 rounded-2xl p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center font-bold text-white shadow-lg overflow-hidden">
+        <div className="p-4 border-t border-[#C5A059]/20">
+          <div className="bg-[#141414] border border-[#C5A059]/20 rounded-2xl p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#C5A059]/20 border border-[#C5A059]/30 flex items-center justify-center font-bold text-[#D4AF37] shadow-lg overflow-hidden">
                <User size={20} />
             </div>
             <div className="overflow-hidden">
-              <p className="font-medium text-sm truncate text-white">{user.name}</p>
-              <p className="text-[10px] font-medium text-white/50 uppercase tracking-widest">{user.role}</p>
+              <p className="font-medium text-sm truncate text-[#E5C158]">{user.name}</p>
+              <p className="text-[10px] font-medium text-[#C5A059] uppercase tracking-widest">{user.role}</p>
             </div>
             <button 
               onClick={onLogout}
-              className="ml-auto p-2 text-white/40 hover:text-white transition-colors cursor-pointer"
+              className="ml-auto p-2 text-[#A39171] hover:text-[#E5C158] transition-colors cursor-pointer"
             >
               <LogOut size={18} />
             </button>
@@ -107,12 +107,12 @@ export default function AdminShell({ children, currentPage, onPageChange, onLogo
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col relative h-screen overflow-hidden">
+      <main className="flex-1 flex flex-col relative h-screen overflow-hidden bg-[#0C0C0C]">
         {/* Header */}
-        <header className="h-20 bg-white border-b border-slate-200 px-8 flex items-center justify-between z-40">
+        <header className="h-20 bg-[#141414] border-b border-[#C5A059]/20 px-8 flex items-center justify-between z-40">
           <div className="flex items-center gap-8 flex-1">
             <div className="relative max-w-md w-full">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#C5A059]" size={18} />
               <input 
                 type="text" 
                 placeholder={t('searchPlaceholder')}
@@ -122,7 +122,7 @@ export default function AdminShell({ children, currentPage, onPageChange, onLogo
                   setShowSearchResults(true);
                 }}
                 onFocus={() => setShowSearchResults(true)}
-                className="w-full bg-slate-50 border border-slate-100 py-3 pl-12 pr-4 rounded-xl text-sm font-medium text-slate-400 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
+                className="w-full bg-[#1A1A1A] border border-[#C5A059]/20 py-3 pl-12 pr-4 rounded-xl text-sm font-medium text-[#E5C158] placeholder:text-[#A39171] focus:outline-none focus:border-[#D4AF37] transition-all"
               />
 
               {/* Search Results Dropdown */}

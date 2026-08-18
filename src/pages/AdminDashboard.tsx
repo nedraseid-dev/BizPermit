@@ -21,20 +21,20 @@ export default function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const { t } = useLanguage();
 
   const kpis = [
-    { label: t('totalActive'), value: '2,847', trend: '+12%', icon: FileCheck, color: 'emerald' },
-    { label: t('expiringSoon'), value: '143', trend: '+5%', icon: Clock, color: 'amber' },
-    { label: t('pendingApproval'), value: '38', trend: '-2%', icon: Hourglass, color: 'blue' },
-    { label: t('overdue'), value: '67', trend: '+8%', icon: AlertCircle, color: 'rose' },
+    { label: t('totalActive'), value: '2,847', trend: '+12%', icon: FileCheck, color: 'gold' },
+    { label: t('expiringSoon'), value: '143', trend: '+5%', icon: Clock, color: 'gold' },
+    { label: t('pendingApproval'), value: '38', trend: '-2%', icon: Hourglass, color: 'gold' },
+    { label: t('overdue'), value: '67', trend: '+8%', icon: AlertCircle, color: 'gold' },
   ];
 
-  const sectorColors = ['#1D4ED8', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#6366F1'];
+  const sectorColors = ['#D4AF37', '#C5A059', '#E6C687', '#A39171', '#8E8066', '#B89742'];
 
   return (
-    <div className="space-y-8 animate-fade-in pb-12">
+    <div className="space-y-8 animate-fade-in pb-12 bg-[#0C0C0C] text-[#E5C158] p-2">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">{t('welcome')}, Lidya</h1>
-        <p className="text-slate-500 font-medium">{t('districtOverview')}</p>
+        <h1 className="text-3xl font-serif font-normal text-[#D4AF37] tracking-tight">{t('welcome')}, Lidya</h1>
+        <p className="text-[#A39171] font-medium">{t('districtOverview')}</p>
       </div>
 
       {/* KPI Grid */}
@@ -46,29 +46,21 @@ export default function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
           >
-            <Card className={`border-l-4 hover:shadow-xl transition-all ${
-              kpi.color === 'emerald' ? 'border-l-emerald-500' :
-              kpi.color === 'amber' ? 'border-l-amber-500' :
-              kpi.color === 'blue' ? 'border-l-blue-500' : 'border-l-rose-500'
-            }`}>
+            <Card className="bg-[#141414] border border-[#C5A059]/25 hover:border-[#D4AF37] transition-all shadow-xl rounded-2xl">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                    kpi.color === 'emerald' ? 'bg-emerald-50 text-emerald-600' :
-                    kpi.color === 'amber' ? 'bg-amber-50 text-amber-600' :
-                    kpi.color === 'blue' ? 'bg-blue-50 text-blue-600' : 'bg-rose-50 text-rose-600'
-                  }`}>
+                  <div className="w-10 h-10 rounded-full bg-[#1A1A1A] border border-[#C5A059]/30 flex items-center justify-center text-[#D4AF37]">
                     <kpi.icon size={20} />
                   </div>
-                  <Badge variant={kpi.trend.startsWith('+') ? 'default' : 'destructive'}
-                    className={`text-[10px] font-black ${kpi.trend.startsWith('+') ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-50' : 'bg-rose-50 text-rose-600 hover:bg-rose-50'}`}
+                  <Badge
+                    className="text-[10px] font-bold bg-[#1A1A1A] text-[#D4AF37] border border-[#C5A059]/30"
                   >
                     <TrendingUp size={10} className={`mr-1 ${kpi.trend.startsWith('-') ? 'rotate-180' : ''}`} />
                     {kpi.trend}
                   </Badge>
                 </div>
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-2">{kpi.label}</p>
-                <h3 className="text-3xl font-black text-slate-900">{kpi.value}</h3>
+                <p className="text-[10px] font-medium text-[#C5A059] uppercase tracking-widest leading-none mb-2">{kpi.label}</p>
+                <h3 className="text-3xl font-serif text-[#E5C158]">{kpi.value}</h3>
               </CardContent>
             </Card>
           </motion.div>
@@ -77,18 +69,18 @@ export default function AdminDashboard({ onNavigate }: AdminDashboardProps) {
 
       {/* Charts Layer 1 */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-        <Card className="lg:col-span-3 rounded-[32px]">
+        <Card className="lg:col-span-3 rounded-3xl bg-[#141414] border border-[#C5A059]/25 shadow-xl text-[#E5C158]">
           <CardHeader className="p-8 pb-0">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-xl font-bold text-slate-900">{t('permitIssuancesChart')}</CardTitle>
+              <CardTitle className="text-xl font-serif font-normal text-[#D4AF37]">{t('permitIssuancesChart')}</CardTitle>
               <div className="flex gap-4">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-blue-600" />
-                  <span className="text-[10px] font-black text-slate-400 uppercase">{t('issued')}</span>
+                  <div className="w-3 h-3 rounded-full bg-[#D4AF37]" />
+                  <span className="text-[10px] font-medium text-[#C5A059] uppercase">{t('issued')}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-emerald-500" />
-                  <span className="text-[10px] font-black text-slate-400 uppercase">{t('renewed')}</span>
+                  <div className="w-3 h-3 rounded-full bg-[#E6C687]" />
+                  <span className="text-[10px] font-medium text-[#C5A059] uppercase">{t('renewed')}</span>
                 </div>
               </div>
             </div>
@@ -97,21 +89,21 @@ export default function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             <div className="h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={REVENUE_DATA}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }} dy={10} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }} />
-                  <Tooltip contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px', fontWeight: '700' }} />
-                  <Line type="monotone" dataKey="revenue" stroke="#2563EB" strokeWidth={4} dot={false} activeDot={{ r: 6, strokeWidth: 0 }} />
-                  <Line type="monotone" dataKey="revenue" stroke="#10B981" strokeWidth={4} dot={false} strokeDasharray="5 5" opacity={0.5} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(197, 160, 89, 0.15)" />
+                  <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 500, fill: '#A39171' }} dy={10} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 500, fill: '#A39171' }} />
+                  <Tooltip contentStyle={{ backgroundColor: '#1A1A1A', borderRadius: '16px', border: '1px solid rgba(197, 160, 89, 0.3)', color: '#E5C158', fontSize: '12px', fontWeight: '500' }} />
+                  <Line type="monotone" dataKey="revenue" stroke="#D4AF37" strokeWidth={3} dot={false} activeDot={{ r: 6, strokeWidth: 0 }} />
+                  <Line type="monotone" dataKey="revenue" stroke="#E6C687" strokeWidth={3} dot={false} strokeDasharray="5 5" opacity={0.6} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2 rounded-[32px]">
+        <Card className="lg:col-span-2 rounded-3xl bg-[#141414] border border-[#C5A059]/25 shadow-xl text-[#E5C158]">
           <CardHeader className="p-8 pb-0">
-            <CardTitle className="text-xl font-bold text-slate-900">{t('sectorTitle')}</CardTitle>
+            <CardTitle className="text-xl font-serif font-normal text-[#D4AF37]">{t('sectorTitle')}</CardTitle>
           </CardHeader>
           <CardContent className="p-8">
             <div className="h-[240px] w-full">
