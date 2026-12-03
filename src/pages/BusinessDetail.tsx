@@ -1,30 +1,22 @@
 import React, { useState } from 'react';
-import { 
-  ArrowLeft, 
-  Building2, 
-  MapPin, 
-  Phone, 
-  Mail, 
-  Send, 
-  Calendar, 
-  Edit3, 
-  ShieldAlert, 
+import {
+  ArrowLeft,
+  Phone,
+  Mail,
+  Send,
+  Edit3,
+  ShieldAlert,
   FileText,
   Bell,
   History,
   FileUp,
-  Download,
   Plus,
   ChevronRight,
-  CheckCircle2,
   AlertCircle,
-  Hash,
-  User,
-  ShieldCheck
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { BUSINESSES, PERMITS, SUB_CITIES, SECTORS } from '../data/mockData';
+import { SUB_CITIES, SECTORS, PERMIT_TYPES } from '../data/mockData';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAppData } from '../contexts/AppDataContext';
 import Modal from '../components/Modal';
 
 interface BusinessDetailProps {
@@ -33,15 +25,32 @@ interface BusinessDetailProps {
   onSelectPermit: (id: string) => void;
 }
 
-export default function BusinessDetail({ businessId, onBack, onSelectPermit }: BusinessDetailProps) {
+export default function BusinessDetail({
+  businessId,
+  onBack,
+  onSelectPermit,
+}: BusinessDetailProps) {
   const { t, language } = useLanguage();
-  const [activeTab, setActiveTab] = useState<'permits' | 'notifications' | 'documents' | 'audit'>('permits');
+  const {
+    businesses,
+    permits,
+    auditLogs,
+    updateBusiness,
+    toggleBusinessStatus,
+    issuePermit,
+  } = useAppData();
+
+  const [activeTab, setActiveTab] = useState<
+    'permits' | 'notifications' | 'documents' | 'audit'
+  >('permits');
   const [isSuspendModalOpen, setIsSuspendModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  
-  const business = BUSINESSES.find(b => b.id === businessId);
-  const businessPermits = PERMITS.filter(p => p.businessId === businessId);
+  const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
+  const [newPermitType, setNewPermitType] = useState(PERMIT_TYPES[0]);
+  const [newPermitYears, setNewPermitYears] = useState(1);
+
+  const business = businesses.find((b) => b.id === businessId) || businesses[0];
+  const businessPermits = permits.filter((p) => p.businessId === business?.id);
 
   const [editFormData, setEditFormData] = useState({
     name: business?.name || '',
@@ -49,449 +58,591 @@ export default function BusinessDetail({ businessId, onBack, onSelectPermit }: B
     owner: business?.owner || '',
     sector: business?.sector || SECTORS[0],
     subCity: business?.subCity || SUB_CITIES[0],
-    woreda: business?.woreda || ''
+    woreda: business?.woreda || '03',
   });
 
-  if (!business) return <div>Business not found</div>;
+  if (!business) {
+    return <div className="p-8 text-xs text-[#6E6258]">Business record not found.</div>;
+  }
 
   const handleEditSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsEditModalOpen(false);
-    }, 1000);
+    updateBusiness(business.id, editFormData);
+    setIsEditModalOpen(false);
   };
 
-  const handleSuspend = () => {
-    setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSuspendModalOpen(false);
-    }, 1000);
+  const handleToggleSuspend = () => {
+    toggleBusinessStatus(business.id);
+    setIsSuspendModalOpen(false);
+  };
+
+  const handleIssuePermit = (e: React.FormEvent) => {
+    e.preventDefault();
+    issuePermit({
+      businessId: business.id,
+      type: newPermitType,
+      durationYears: newPermitYears,
+    });
+    setIsIssueModalOpen(false);
   };
 
   const tabs = [
-    { id: 'permits', label: t('permits'), icon: FileText },
+    { id: 'permits', label: `${t('permits')} (${businessPermits.length})`, icon: FileText },
     { id: 'notifications', label: t('notifications'), icon: Bell },
-    { id: 'documents', label: language === 'en' ? 'Documents' : 'ሰነዶች', icon: FileUp },
+    {
+      id: 'documents',
+      label: language === 'en' ? 'Document Vault' : 'ሰነዶች',
+      icon: FileUp,
+    },
     { id: 'audit', label: t('audit'), icon: History },
   ];
 
   return (
-    <div className="space-y-8 animate-fade-in pb-12">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <button 
-          onClick={onBack}
-          className="p-2.5 bg-white border border-slate-200 text-slate-500 rounded-xl hover:bg-slate-50 transition-all cursor-pointer shadow-sm"
-        >
-          <ArrowLeft size={20} />
-        </button>
-        <div>
-          <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
-            <span>{t('businesses')}</span>
-            <ChevronRight size={10} />
-            <span className="text-blue-500">{business.name}</span>
+    <div className="space-y-8 pb-12">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E2DBD0]">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to Business Registry"
+            className="p-2.5 bg-[#FAF8F4] border border-[#D5CEC2] hover:border-[#1D1612] text-[#1D1612] transition-colors cursor-pointer"
+          >
+            <ArrowLeft size={16} />
+          </button>
+          <div>
+            <div className="flex items-center gap-2 text-xs text-[#6E6258]">
+              <span>{t('businesses')}</span>
+              <span>/</span>
+              <span className="font-mono text-[#1D1612]">TIN {business.tin}</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-display font-light text-[#1D1612] tracking-tight mt-0.5">
+              {business.name}
+            </h1>
           </div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">{business.name}</h1>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setEditFormData({
+                name: business.name,
+                tin: business.tin,
+                owner: business.owner,
+                sector: business.sector,
+                subCity: business.subCity,
+                woreda: business.woreda,
+              });
+              setIsEditModalOpen(true);
+            }}
+            className="px-4 py-2 bg-[#FAF8F4] border border-[#D5CEC2] hover:border-[#1D1612] text-xs font-medium text-[#1D1612] flex items-center gap-2 transition-colors cursor-pointer"
+          >
+            <Edit3 size={14} />
+            <span>{t('editBusiness')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsSuspendModalOpen(true)}
+            className={`px-4 py-2 border text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer ${
+              business.status === 'Suspended'
+                ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                : 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA] hover:border-[#DC2626]'
+            }`}
+          >
+            <ShieldAlert size={14} />
+            <span>
+              {business.status === 'Suspended' ? 'Reinstate Entity' : t('suspendBusiness')}
+            </span>
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        {/* Left Profile Column */}
-        <div className="space-y-6">
-          <div className="bg-white rounded-[32px] border border-slate-200 overflow-hidden shadow-sm">
-            <div className="h-24 bg-gradient-to-r from-blue-600 to-indigo-700 p-8 flex justify-end">
-               <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-[10px] font-black text-white uppercase tracking-widest border border-white/20">
-                 {business.status}
-               </span>
+      {/* Main 2-Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Dossier Summary Card */}
+        <div className="lg:col-span-4 bg-[#FAF8F4] border border-[#D5CEC2] p-6 space-y-6">
+          <div className="flex items-start justify-between pb-5 border-b border-[#E2DBD0]">
+            <div>
+              <p className="text-xs text-[#6E6258]">Amharic Title</p>
+              <p className="text-base font-semibold text-[#1D1612] mt-0.5">
+                {business.amharicName || business.name}
+              </p>
             </div>
-            <div className="px-8 pb-8 -mt-12 text-center">
-              <div className="w-24 h-24 bg-white rounded-3xl p-1 shadow-xl mx-auto mb-6">
-                <div className="w-full h-full bg-slate-50 rounded-2xl flex items-center justify-center font-black text-3xl text-slate-400 border border-slate-100 uppercase">
-                  {business.name.charAt(0)}
-                </div>
-              </div>
-              <h2 className="text-2xl font-bold text-slate-900 mb-2 uppercase">{business.name}</h2>
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-slate-100 text-slate-600 rounded-full text-xs font-bold leading-none mb-8">
-                TIN: {business.tin}
-              </div>
+            <span
+              className={`font-mono text-xs font-semibold ${
+                business.status === 'Active' ? 'text-[#16A34A]' : 'text-[#DC2626]'
+              }`}
+            >
+              {business.status}
+            </span>
+          </div>
 
-              <div className="space-y-6 text-left border-t border-slate-50 pt-8">
-                <div className="space-y-4">
-                   <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Contact Details</h3>
-                   <div className="space-y-3">
-                     <ContactRow icon={Phone} label={business.phone || 'N/A'} />
-                     <ContactRow icon={Mail} label={business.email || 'N/A'} />
-                     <ContactRow icon={Send} label={business.telegram || 'N/A'} isTelegram />
-                   </div>
-                </div>
+          <div className="space-y-3 text-xs">
+            <div className="flex justify-between py-1.5 border-b border-[#EFECE4]">
+              <span className="text-[#6E6258]">Primary Owner</span>
+              <span className="font-medium text-[#1D1612]">{business.owner}</span>
+            </div>
+            <div className="flex justify-between py-1.5 border-b border-[#EFECE4]">
+              <span className="text-[#6E6258]">Federal TIN</span>
+              <span className="font-mono font-semibold text-[#1D1612] tabular-nums">
+                {business.tin}
+              </span>
+            </div>
+            <div className="flex justify-between py-1.5 border-b border-[#EFECE4]">
+              <span className="text-[#6E6258]">Industry Sector</span>
+              <span className="font-medium text-[#1D1612]">{business.sector}</span>
+            </div>
+            <div className="flex justify-between py-1.5 border-b border-[#EFECE4]">
+              <span className="text-[#6E6258]">Jurisdiction</span>
+              <span className="font-medium text-[#1D1612]">
+                {business.subCity}, Woreda {business.woreda}
+              </span>
+            </div>
+            <div className="flex justify-between py-1.5">
+              <span className="text-[#6E6258]">Registered Date</span>
+              <span className="font-mono text-[#1D1612] tabular-nums">
+                {business.registrationDate}
+              </span>
+            </div>
+          </div>
 
-                <div className="space-y-4">
-                   <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Location</h3>
-                   <div className="space-y-3">
-                     <ContactRow icon={MapPin} label={`${business.subCity}, Woreda ${business.woreda}`} />
-                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex flex-col items-center gap-2 text-slate-400">
-                        <MapPin size={24} />
-                        <p className="text-[10px] font-bold uppercase tracking-widest">Map View (Placeholder)</p>
-                     </div>
-                   </div>
-                </div>
-
-                <div className="space-y-4">
-                   <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">System Info</h3>
-                   <div className="space-y-3">
-                     <ContactRow icon={Calendar} label={`Registered: ${business.registrationDate}`} />
-                     <ContactRow icon={Edit3} label="Modified: 1w ago" />
-                   </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 mt-10 pt-8 border-t border-slate-50">
-                <button 
-                  onClick={() => setIsEditModalOpen(true)}
-                  className="py-3.5 bg-slate-100 text-slate-600 rounded-2xl font-bold text-xs hover:bg-slate-200 transition-all cursor-pointer flex items-center justify-center gap-2"
-                >
-                  <Edit3 size={14} /> {language === 'en' ? 'Edit' : 'አርትዕ'}
-                </button>
-                <button 
-                  onClick={() => setIsSuspendModalOpen(true)}
-                  className="py-3.5 border border-rose-100 text-rose-500 rounded-2xl font-bold text-xs hover:bg-rose-50 transition-all cursor-pointer flex items-center justify-center gap-2"
-                >
-                  <ShieldAlert size={14} /> {language === 'en' ? 'Suspend' : 'አግድ'}
-                </button>
-              </div>
+          <div className="pt-4 border-t border-[#E2DBD0] space-y-2.5 text-xs">
+            <p className="font-mono text-[10px] text-[#7D7065] uppercase">
+              Registered Channels
+            </p>
+            <div className="flex items-center gap-2.5 text-[#4A4039]">
+              <Phone size={13} className="text-[#7D7065]" />
+              <span className="font-mono">{business.phone || '+251 911 223 344'}</span>
+            </div>
+            <div className="flex items-center gap-2.5 text-[#4A4039]">
+              <Mail size={13} className="text-[#7D7065]" />
+              <span>{business.email || 'compliance@entity.et'}</span>
+            </div>
+            <div className="flex items-center gap-2.5 text-[#4A4039]">
+              <Send size={13} className="text-[#E0522D]" />
+              <span className="font-mono">{business.telegram || '@aaca_business'}</span>
             </div>
           </div>
         </div>
 
-        {/* Right Content Column */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white rounded-[32px] border border-slate-200 p-2 flex gap-1 shadow-sm overflow-x-auto no-scrollbar">
+        {/* Right Tabbed Workspace */}
+        <div className="lg:col-span-8 space-y-4">
+          {/* Segmented Tab Bar */}
+          <div className="bg-[#FAF8F4] border border-[#D5CEC2] p-1 flex flex-wrap gap-1">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`
-                  flex-1 min-w-[120px] flex items-center justify-center gap-2 py-4 rounded-3xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer
-                  ${activeTab === tab.id ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'}
-                `}
+                className={`flex-1 py-2.5 px-3 text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? 'bg-[#1D1612] text-white font-semibold'
+                    : 'text-[#6E6258] hover:text-[#1D1612]'
+                }`}
               >
-                <tab.icon size={16} />
-                {tab.label}
+                <tab.icon size={14} />
+                <span>{tab.label}</span>
               </button>
             ))}
           </div>
 
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-              className="bg-white rounded-[32px] border border-slate-200 p-10 shadow-sm min-h-[500px]"
-            >
-              {activeTab === 'permits' && (
-                <div className="space-y-8">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xl font-bold text-slate-900">Registered Permits</h3>
-                    <button className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/20 cursor-pointer">
-                      <Plus size={16} /> {t('issuePermit')}
-                    </button>
+          {/* Tab Panel Content */}
+          <div className="bg-[#FAF8F4] border border-[#D5CEC2] p-6 sm:p-8 min-h-[420px]">
+            {activeTab === 'permits' && (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between pb-4 border-b border-[#E2DBD0]">
+                  <div>
+                    <h2 className="text-base font-display font-semibold text-[#1D1612]">
+                      Operational Permits
+                    </h2>
+                    <p className="text-xs text-[#6E6258] mt-0.5">
+                      Active and historical municipal licenses linked to TIN {business.tin}
+                    </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsIssueModalOpen(true)}
+                    className="px-4 py-2 bg-[#E0522D] hover:bg-[#C84320] text-white text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Plus size={14} />
+                    <span>{t('issuePermit')}</span>
+                  </button>
+                </div>
 
-                  <div className="overflow-x-auto -mx-10 px-10">
-                    <table className="w-full text-left">
+                {businessPermits.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-slate-100">
-                          <th className="pb-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Permit #</th>
-                          <th className="pb-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Type</th>
-                          <th className="pb-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Expiry</th>
-                          <th className="pb-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</th>
-                          <th className="pb-4 text-right text-[10px] font-black text-slate-400 uppercase tracking-widest">Actions</th>
+                        <tr className="border-b border-[#E2DBD0] text-[10px] font-mono text-[#7D7065] uppercase">
+                          <th className="py-2.5 pr-3">Permit #</th>
+                          <th className="py-2.5 px-3">Category</th>
+                          <th className="py-2.5 px-3">Issued</th>
+                          <th className="py-2.5 px-3">Expires</th>
+                          <th className="py-2.5 px-3">Status</th>
+                          <th className="py-2.5 pl-3 text-right">Certificate</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-50">
+                      <tbody className="divide-y divide-[#EFECE4] text-xs">
                         {businessPermits.map((permit) => (
-                          <tr key={permit.id} className="group hover:bg-slate-50/50 transition-colors">
-                            <td className="py-5">
-                              <span className="text-sm font-bold text-slate-900 font-mono">{permit.permitNumber}</span>
+                          <tr
+                            key={permit.id}
+                            onClick={() => onSelectPermit(permit.id)}
+                            className="hover:bg-white transition-colors cursor-pointer"
+                          >
+                            <td className="py-3.5 pr-3 font-mono font-semibold text-[#E0522D] tabular-nums">
+                              {permit.permitNumber}
                             </td>
-                            <td className="py-5">
-                              <span className="text-sm font-medium text-slate-600">{permit.type}</span>
+                            <td className="py-3.5 px-3 font-medium text-[#1D1612]">
+                              {permit.type}
                             </td>
-                            <td className="py-5">
-                              <div className="space-y-1">
-                                <p className="text-sm font-bold text-slate-900">{permit.expiryDate}</p>
-                                <p className="text-[10px] font-black text-emerald-500 uppercase">312 Days Left</p>
-                              </div>
+                            <td className="py-3.5 px-3 font-mono text-[#6E6258] tabular-nums">
+                              {permit.issueDate}
                             </td>
-                            <td className="py-5">
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest ${
-                                permit.status === 'Active' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'
-                              }`}>
+                            <td className="py-3.5 px-3 font-mono text-[#1D1612] tabular-nums">
+                              {permit.expiryDate}
+                            </td>
+                            <td className="py-3.5 px-3 font-mono">
+                              <span
+                                className={
+                                  permit.status === 'Active'
+                                    ? 'text-[#16A34A] font-semibold'
+                                    : 'text-[#DC2626] font-semibold'
+                                }
+                              >
                                 {permit.status}
                               </span>
                             </td>
-                            <td className="py-5 text-right">
-                              <button 
-                                onClick={() => onSelectPermit(permit.id)}
-                                className="p-2 text-slate-300 hover:text-blue-600 transition-colors cursor-pointer"
-                              >
-                                <ChevronRight size={20} />
-                              </button>
+                            <td className="py-3.5 pl-3 text-right">
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1D1612]">
+                                <span>Inspect</span>
+                                <ChevronRight size={13} />
+                              </span>
                             </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                </div>
-              )}
-
-              {activeTab === 'notifications' && (
-                <div className="space-y-8">
-                  <h3 className="text-xl font-bold text-slate-900">Communication History</h3>
-                  <div className="space-y-4">
-                    {[
-                      { trigger: '90 Day Warning', channel: 'Telegram', date: '15 Jan 2025', status: 'Delivered' },
-                      { trigger: 'Renewal Confirmation', channel: 'SMS', date: '30 Dec 2024', status: 'Delivered' },
-                      { trigger: 'Payment Alert', channel: 'Email', date: '28 Dec 2024', status: 'Opened' }
-                    ].map((n, i) => (
-                      <div key={i} className="flex items-center gap-6 p-6 rounded-2xl border border-slate-100 hover:border-slate-200 transition-all bg-slate-50/50">
-                        <div className="w-12 h-12 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-slate-400">
-                          <Bell size={20} />
-                        </div>
-                        <div className="flex-1">
-                          <p className="text-sm font-bold text-slate-900">{n.trigger}</p>
-                          <p className="text-xs font-medium text-slate-400">{n.channel} • {n.status}</p>
-                        </div>
-                        <div className="text-right">
-                           <p className="text-sm font-bold text-slate-600">{n.date}</p>
-                        </div>
-                      </div>
-                    ))}
+                ) : (
+                  <div className="py-12 text-center space-y-3">
+                    <p className="text-xs text-[#6E6258]">
+                      No operational permits have been issued to this entity yet.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setIsIssueModalOpen(true)}
+                      className="px-4 py-2 bg-[#1D1612] text-white text-xs font-medium cursor-pointer"
+                    >
+                      Issue First Permit
+                    </button>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+            )}
 
-              {activeTab === 'documents' && (
-                <div className="space-y-8">
-                  <h3 className="text-xl font-bold text-slate-900">Document Vault</h3>
-                  <div className="border-2 border-dashed border-slate-200 rounded-[32px] p-12 text-center space-y-4 hover:border-blue-300 transition-colors cursor-pointer bg-slate-50/30">
-                    <div className="w-16 h-16 bg-white rounded-2xl shadow-sm mx-auto flex items-center justify-center text-slate-300">
-                       <FileUp size={32} />
-                    </div>
+            {activeTab === 'notifications' && (
+              <div className="space-y-4">
+                <h2 className="text-base font-display font-semibold text-[#1D1612] pb-3 border-b border-[#E2DBD0]">
+                  Dispatched Alerts & Renewal Notices
+                </h2>
+                {[
+                  {
+                    trigger: '30-Day Renewal Window Alert',
+                    channel: 'Telegram Bot',
+                    date: '15 Jan 2026',
+                    status: 'Delivered',
+                  },
+                  {
+                    trigger: 'Annual Tariff Settlement Receipt',
+                    channel: 'SMS Gateway',
+                    date: '10 Jan 2026',
+                    status: 'Verified',
+                  },
+                  {
+                    trigger: 'Woreda 03 Sanitary Inspection Notice',
+                    channel: 'Official Email',
+                    date: '04 Jan 2026',
+                    status: 'Acknowledged',
+                  },
+                ].map((n, i) => (
+                  <div
+                    key={i}
+                    className="p-4 bg-white border border-[#E2DBD0] flex items-center justify-between"
+                  >
                     <div>
-                      <p className="text-lg font-bold text-slate-900">Upload New Document</p>
-                      <p className="text-sm font-medium text-slate-400">Drag & drop or browse your files (Max 20MB)</p>
+                      <p className="text-xs font-semibold text-[#1D1612]">{n.trigger}</p>
+                      <p className="text-[11px] text-[#6E6258] mt-0.5">
+                        {n.channel} · {n.status}
+                      </p>
                     </div>
+                    <span className="font-mono text-xs text-[#6E6258] tabular-nums">
+                      {n.date}
+                    </span>
                   </div>
+                ))}
+              </div>
+            )}
 
-                  <div className="space-y-4">
-                    {[
-                      { name: 'TIN_Certificate_Digital.pdf', size: '1.2 MB', date: '12 Jan 2024' },
-                      { name: 'Trade_License_Archived.pdf', size: '840 KB', date: '05 Jan 2023' }
-                    ].map((d, i) => (
-                      <div key={i} className="flex items-center gap-4 p-5 rounded-2xl border border-slate-200 bg-white">
-                        <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-rose-500">
-                           <FileText size={20} />
-                        </div>
-                        <div className="flex-1">
-                          <p className="text-sm font-bold text-slate-900">{d.name}</p>
-                          <p className="text-[10px] font-black text-slate-400 uppercase">{d.size} • {d.date}</p>
-                        </div>
-                        <button className="p-2 text-slate-300 hover:text-slate-600 transition-colors cursor-pointer">
-                          <Download size={20} />
-                        </button>
+            {activeTab === 'documents' && (
+              <div className="space-y-4">
+                <h2 className="text-base font-display font-semibold text-[#1D1612] pb-3 border-b border-[#E2DBD0]">
+                  Verified Compliance Attachments
+                </h2>
+                {[
+                  {
+                    name: `TIN_Clearance_${business.tin}.pdf`,
+                    size: '1.2 MB',
+                    date: '12 Jan 2026',
+                  },
+                  {
+                    name: 'Articles_of_Incorporation_AACA.pdf',
+                    size: '840 KB',
+                    date: '05 Jan 2026',
+                  },
+                  {
+                    name: 'Woreda_Premises_Lease_Agreement.pdf',
+                    size: '2.1 MB',
+                    date: '03 Jan 2026',
+                  },
+                ].map((d) => (
+                  <div
+                    key={d.name}
+                    className="p-4 bg-white border border-[#E2DBD0] flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-3">
+                      <FileText size={16} className="text-[#E0522D]" />
+                      <div>
+                        <p className="text-xs font-medium text-[#1D1612]">{d.name}</p>
+                        <p className="text-[11px] font-mono text-[#7D7065]">
+                          {d.size} · {d.date}
+                        </p>
                       </div>
-                    ))}
+                    </div>
+                    <span className="text-xs font-mono text-[#16A34A]">Verified ✓</span>
                   </div>
-                </div>
-              )}
+                ))}
+              </div>
+            )}
 
-              {activeTab === 'audit' && (
-                <div className="space-y-8">
-                  <h3 className="text-xl font-bold text-slate-900">Relational Audit Log</h3>
-                  <div className="space-y-8 relative before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-100">
-                    {[
-                      { action: 'Permit Issued', user: 'Lidya Girma', time: '15 Jan 2024, 10:45 AM', type: 'SUCCESS' },
-                      { action: 'Business Register Updated', user: 'Kassahun Tadesse', time: '12 Jan 2024, 02:15 PM', type: 'INFO' },
-                      { action: 'Document Uploaded (TIN Cert)', user: 'Dawit Bekele', time: '10 Jan 2024, 09:30 AM', type: 'SUCCESS' }
-                    ].map((a, i) => (
-                      <div key={i} className="pl-10 relative">
-                         <div className={`absolute left-1.5 top-1 w-3 h-3 rounded-full border-2 border-white ring-4 ring-white shadow-sm ${
-                           a.type === 'SUCCESS' ? 'bg-emerald-500' : 'bg-blue-500'
-                         }`} />
-                         <div className="p-5 bg-slate-50 border border-slate-100 rounded-2xl">
-                           <div className="flex items-center justify-between mb-2">
-                             <p className="text-sm font-bold text-slate-900">{a.action}</p>
-                             <span className="text-[10px] font-black text-slate-400 uppercase">{a.time}</span>
-                           </div>
-                           <div className="flex items-center gap-2">
-                              <div className="w-5 h-5 bg-white rounded-md flex items-center justify-center text-slate-400">
-                                 <Plus size={10} />
-                              </div>
-                              <p className="text-xs font-bold text-slate-500">{a.user}</p>
-                           </div>
-                         </div>
+            {activeTab === 'audit' && (
+              <div className="space-y-4">
+                <h2 className="text-base font-display font-semibold text-[#1D1612] pb-3 border-b border-[#E2DBD0]">
+                  Relational Entity Audit Trail
+                </h2>
+                <div className="divide-y divide-[#EFECE4]">
+                  {auditLogs.slice(0, 6).map((log) => (
+                    <div
+                      key={log.id}
+                      className="py-3 flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <p className="font-mono font-semibold text-[#1D1612]">
+                          {log.action}
+                        </p>
+                        <p className="text-[#6E6258] mt-0.5">
+                          Actor: {log.user} · {log.target}
+                        </p>
                       </div>
-                    ))}
-                  </div>
+                      <span className="font-mono text-[11px] text-[#7D7065]">
+                        {log.timestamp}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              )}
-            </motion.div>
-          </AnimatePresence>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-      
-      {/* Suspend Confirmation Modal */}
-      <Modal 
-        isOpen={isSuspendModalOpen} 
-        onClose={() => !isSubmitting && setIsSuspendModalOpen(false)} 
-        title={t('confirmSuspension')}
+
+      {/* Issue Permit Modal */}
+      <Modal
+        isOpen={isIssueModalOpen}
+        onClose={() => setIsIssueModalOpen(false)}
+        title={`Issue Permit · ${business.name}`}
       >
-        <div className="space-y-6">
-          <div className="p-6 bg-rose-50 rounded-2xl border border-rose-100 flex gap-4">
-            <AlertCircle size={24} className="text-rose-500 shrink-0" />
-            <p className="text-sm font-medium text-rose-800 leading-relaxed">
-              {t('suspendWarning')}
-            </p>
+        <form onSubmit={handleIssuePermit} className="space-y-4">
+          <div>
+            <label
+              htmlFor="detail-permit-type"
+              className="block text-xs font-medium text-[#4A4039] mb-1"
+            >
+              {t('licenseCategory')}
+            </label>
+            <select
+              id="detail-permit-type"
+              value={newPermitType}
+              onChange={(e) => setNewPermitType(e.target.value)}
+              className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612]"
+            >
+              {PERMIT_TYPES.map((pt) => (
+                <option key={pt} value={pt}>
+                  {pt}
+                </option>
+              ))}
+            </select>
           </div>
-          <div className="flex gap-4">
-            <button 
-              onClick={() => setIsSuspendModalOpen(false)}
-              className="flex-1 py-4 bg-slate-50 text-slate-500 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-slate-100 transition-all cursor-pointer"
+          <div>
+            <label
+              htmlFor="detail-permit-years"
+              className="block text-xs font-medium text-[#4A4039] mb-1"
+            >
+              {t('validityDuration')}
+            </label>
+            <select
+              id="detail-permit-years"
+              value={newPermitYears}
+              onChange={(e) => setNewPermitYears(Number(e.target.value))}
+              className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612]"
+            >
+              <option value={1}>{t('oneYear')}</option>
+              <option value={2}>{t('twoYears')}</option>
+              <option value={5}>{t('fiveYears')}</option>
+            </select>
+          </div>
+          <div className="pt-4 border-t border-[#E2DBD0] flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setIsIssueModalOpen(false)}
+              className="px-4 py-2 bg-[#EFECE4] text-xs font-medium text-[#1D1612] cursor-pointer"
             >
               {t('cancel')}
             </button>
-            <button 
-              onClick={handleSuspend}
-              disabled={isSubmitting}
-              className="flex-1 py-4 bg-rose-600 text-white rounded-xl font-black text-xs uppercase tracking-widest hover:bg-rose-700 transition-all shadow-xl shadow-rose-500/20 cursor-pointer flex items-center justify-center gap-2"
+            <button
+              type="submit"
+              className="px-5 py-2 bg-[#E0522D] text-white text-xs font-medium cursor-pointer"
             >
-              {isSubmitting ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : t('suspendBusiness')}
+              {t('generatePermit')}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Suspend / Reinstate Modal */}
+      <Modal
+        isOpen={isSuspendModalOpen}
+        onClose={() => setIsSuspendModalOpen(false)}
+        title={
+          business.status === 'Suspended' ? 'Reinstate Entity' : t('confirmSuspension')
+        }
+      >
+        <div className="space-y-5">
+          <div className="p-4 bg-[#FEF2F2] border border-[#FECACA] flex gap-3 text-xs text-[#991B1B]">
+            <AlertCircle size={18} className="shrink-0 text-[#DC2626]" />
+            <p>
+              {business.status === 'Suspended'
+                ? `Reinstating ${business.name} will restore its active standing in the Addis Ababa municipal registry.`
+                : t('suspendWarning')}
+            </p>
+          </div>
+          <div className="flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setIsSuspendModalOpen(false)}
+              className="px-4 py-2 bg-[#EFECE4] text-xs font-medium text-[#1D1612] cursor-pointer"
+            >
+              {t('cancel')}
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleSuspend}
+              className="px-5 py-2 bg-[#DC2626] text-white text-xs font-medium cursor-pointer"
+            >
+              {business.status === 'Suspended'
+                ? 'Confirm Reinstatement'
+                : t('suspendBusiness')}
             </button>
           </div>
         </div>
       </Modal>
 
       {/* Edit Business Modal */}
-      <Modal 
-        isOpen={isEditModalOpen} 
-        onClose={() => !isSubmitting && setIsEditModalOpen(false)} 
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
         title={t('editBusiness')}
       >
-        <form onSubmit={handleEditSubmit} className="space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('businessLegalName')}</label>
-              <div className="relative group">
-                <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-                <input 
-                  required
-                  type="text" 
-                  value={editFormData.name}
-                  onChange={(e) => setEditFormData({...editFormData, name: e.target.value})}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-[20px] pl-12 pr-4 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all" 
-                />
-              </div>
+        <form onSubmit={handleEditSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-[#4A4039] mb-1">
+                {t('businessLegalName')}
+              </label>
+              <input
+                type="text"
+                required
+                value={editFormData.name}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, name: e.target.value })
+                }
+                className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612]"
+              />
             </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('tinNumber')}</label>
-              <div className="relative group">
-                <Hash className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-                <input 
-                  required
-                  type="text" 
-                  value={editFormData.tin}
-                  onChange={(e) => setEditFormData({...editFormData, tin: e.target.value})}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-[20px] pl-12 pr-4 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all" 
-                />
-              </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4A4039] mb-1">
+                {t('tinNumber')}
+              </label>
+              <input
+                type="text"
+                required
+                value={editFormData.tin}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, tin: e.target.value })
+                }
+                className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs font-mono text-[#1D1612]"
+              />
             </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('ownerFullName')}</label>
-              <div className="relative group">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-                <input 
-                  required
-                  type="text" 
-                  value={editFormData.owner}
-                  onChange={(e) => setEditFormData({...editFormData, owner: e.target.value})}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-[20px] pl-12 pr-4 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all" 
-                />
-              </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4A4039] mb-1">
+                {t('ownerFullName')}
+              </label>
+              <input
+                type="text"
+                required
+                value={editFormData.owner}
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, owner: e.target.value })
+                }
+                className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612]"
+              />
             </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('businessSector')}</label>
-              <select 
+            <div>
+              <label className="block text-xs font-medium text-[#4A4039] mb-1">
+                {t('businessSector')}
+              </label>
+              <select
                 value={editFormData.sector}
-                onChange={(e) => setEditFormData({...editFormData, sector: e.target.value})}
-                className="w-full bg-slate-50 border border-slate-200 rounded-[20px] px-6 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all appearance-none cursor-pointer"
+                onChange={(e) =>
+                  setEditFormData({ ...editFormData, sector: e.target.value })
+                }
+                className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612]"
               >
-                {SECTORS.map(s => <option key={s} value={s}>{s}</option>)}
+                {SECTORS.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
               </select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('subCity')}</label>
-              <select 
-                value={editFormData.subCity}
-                onChange={(e) => setEditFormData({...editFormData, subCity: e.target.value})}
-                className="w-full bg-slate-50 border border-slate-200 rounded-[20px] px-6 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all appearance-none cursor-pointer"
-              >
-                {SUB_CITIES.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('woreda')}</label>
-              <div className="relative group">
-                <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-                <input 
-                  required
-                  type="text" 
-                  value={editFormData.woreda}
-                  onChange={(e) => setEditFormData({...editFormData, woreda: e.target.value})}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-[20px] pl-12 pr-4 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all" 
-                />
-              </div>
             </div>
           </div>
-          
-          <div className="pt-8 border-t border-slate-100 flex gap-4">
-            <button 
+          <div className="pt-4 border-t border-[#E2DBD0] flex justify-end gap-3">
+            <button
               type="button"
-              disabled={isSubmitting}
               onClick={() => setIsEditModalOpen(false)}
-              className="flex-1 py-4 bg-slate-50 text-slate-500 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-slate-100 transition-all cursor-pointer"
+              className="px-4 py-2 bg-[#EFECE4] text-xs font-medium text-[#1D1612] cursor-pointer"
             >
               {t('cancel')}
             </button>
-            <button 
+            <button
               type="submit"
-              disabled={isSubmitting}
-              className="flex-[2] py-4 bg-blue-600 text-white rounded-xl font-black text-xs uppercase tracking-widest hover:bg-blue-700 transition-all shadow-xl shadow-blue-500/25 cursor-pointer flex items-center justify-center gap-2"
+              className="px-5 py-2 bg-[#E0522D] text-white text-xs font-medium cursor-pointer"
             >
-              {isSubmitting ? (
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : t('saveBusiness')}
+              {t('saveBusiness')}
             </button>
           </div>
         </form>
       </Modal>
-    </div>
-  );
-}
-
-function ContactRow({ icon: Icon, label, isTelegram }: { icon: any; label: string; isTelegram?: boolean }) {
-  return (
-    <div className="flex items-center gap-3">
-      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isTelegram ? 'bg-blue-50 text-blue-500' : 'bg-slate-50 text-slate-400'}`}>
-        <Icon size={14} />
-      </div>
-      <p className={`text-sm font-bold ${isTelegram ? 'text-blue-600' : 'text-slate-600'} truncate`}>{label}</p>
     </div>
   );
 }

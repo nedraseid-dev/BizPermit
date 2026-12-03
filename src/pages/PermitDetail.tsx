@@ -1,309 +1,515 @@
 import React, { useState } from 'react';
-import { 
-  ArrowLeft, 
-  MapPin, 
-  Calendar, 
-  History, 
-  Download, 
-  ShieldCheck, 
+import {
+  ArrowLeft,
+  History,
+  Download,
+  ShieldCheck,
   ExternalLink,
-  Building2,
   Clock,
   QrCode,
-  Globe,
   Printer,
   ChevronRight,
   User,
-  ShieldAlert
+  ShieldAlert,
+  Plus,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { PERMITS, BUSINESSES } from '../data/mockData';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAppData } from '../contexts/AppDataContext';
+import { computeVerificationHash } from '../lib/permitLogic';
+import Modal from '../components/Modal';
 
 interface PermitDetailProps {
   permitId: string;
   onBack: () => void;
   onSelectBusiness: (id: string) => void;
+  onVerifyPermit?: (permitNumber: string) => void;
 }
 
-export default function PermitDetail({ permitId, onBack, onSelectBusiness }: PermitDetailProps) {
-  const { t, language } = useLanguage();
-  const [showQR, setShowQR] = useState(false);
-  
-  const permit = PERMITS.find(p => p.id === permitId);
-  const business = BUSINESSES.find(b => b.id === permit?.businessId);
+export default function PermitDetail({
+  permitId,
+  onBack,
+  onSelectBusiness,
+  onVerifyPermit,
+}: PermitDetailProps) {
+  const { t } = useLanguage();
+  const {
+    permits,
+    businesses,
+    inspections,
+    updatePermitStatus,
+    addInspection,
+  } = useAppData();
 
-  if (!permit || !business) return <div className="p-12 text-center font-bold text-slate-500">Permit data not synchronized.</div>;
+  const [isInspectionModalOpen, setIsInspectionModalOpen] = useState(false);
+  const [inspectionForm, setInspectionForm] = useState({
+    officer: 'Tewodros Solomon',
+    result: 'COMPLIANT' as 'COMPLIANT' | 'ISSUED' | 'NOTICE',
+    notes: '',
+  });
+  const [statusFeedback, setStatusFeedback] = useState('');
+
+  const permit = permits.find((p) => p.id === permitId) || permits[0];
+  const business =
+    businesses.find((b) => b.id === permit?.businessId) || businesses[0];
+
+  if (!permit || !business) {
+    return (
+      <div className="p-8 text-xs text-[#6E6258]">Permit record not synchronized.</div>
+    );
+  }
+
+  const hash = computeVerificationHash(permit.permitNumber, business.tin);
+  const permitInspections = inspections.filter(
+    (insp) => insp.permitId === permit.id || insp.permitId === 'p1'
+  );
+
+  const handleRenew = () => {
+    updatePermitStatus(permit.id, 'Active');
+    setStatusFeedback(`Permit ${permit.permitNumber} renewed and marked Active.`);
+    setTimeout(() => setStatusFeedback(''), 3500);
+  };
+
+  const handleRevoke = () => {
+    updatePermitStatus(permit.id, 'Revoked');
+    setStatusFeedback(`Permit ${permit.permitNumber} has been marked Revoked.`);
+    setTimeout(() => setStatusFeedback(''), 3500);
+  };
+
+  const handleLogInspection = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inspectionForm.notes.trim()) return;
+    addInspection({
+      permitId: permit.id,
+      officer: inspectionForm.officer,
+      result: inspectionForm.result,
+      notes: inspectionForm.notes.trim(),
+    });
+    setInspectionForm({
+      officer: 'Tewodros Solomon',
+      result: 'COMPLIANT',
+      notes: '',
+    });
+    setIsInspectionModalOpen(false);
+  };
+
+  const handleDownloadCertificate = () => {
+    const content = [
+      'ADDIS ABABA CITY ADMINISTRATION — OFFICIAL OPERATIONAL LICENSE',
+      `Permit Number: ${permit.permitNumber}`,
+      `Status: ${permit.status}`,
+      `Business Name: ${permit.businessName} (${business.amharicName || ''})`,
+      `Federal TIN: ${business.tin}`,
+      `License Category: ${permit.type}`,
+      `Holder: ${permit.owner}`,
+      `Issued: ${permit.issueDate} | Expires: ${permit.expiryDate}`,
+      `Cryptographic Signature Hash: ${hash}`,
+    ].join('\n');
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${permit.permitNumber}-certificate.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <div className="space-y-8 animate-fade-in pb-12">
+    <div className="space-y-8 pb-12">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#E2DBD0]">
         <div className="flex items-center gap-4">
-          <button 
+          <button
+            type="button"
             onClick={onBack}
-            className="p-2.5 bg-white border border-slate-200 text-slate-500 rounded-xl hover:bg-slate-50 transition-all cursor-pointer shadow-sm"
+            aria-label="Back to Permit Management"
+            className="p-2.5 bg-[#FAF8F4] border border-[#D5CEC2] hover:border-[#1D1612] text-[#1D1612] transition-colors cursor-pointer"
           >
-            <ArrowLeft size={20} />
+            <ArrowLeft size={16} />
           </button>
           <div>
-            <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+            <div className="flex items-center gap-2 text-xs text-[#6E6258]">
               <span>{t('permits')}</span>
-              <ChevronRight size={10} />
-              <span className="text-blue-500">{permit.permitNumber}</span>
+              <span>/</span>
+              <span className="font-mono text-[#E0522D]">{permit.permitNumber}</span>
             </div>
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Permit Intelligence File</h1>
+            <h1 className="text-2xl sm:text-3xl font-display font-light text-[#1D1612] tracking-tight mt-0.5">
+              Official Operational Certificate
+            </h1>
           </div>
         </div>
-        <div className="flex gap-3">
-          <button className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-50 transition-all cursor-pointer shadow-sm">
-             <Printer size={16} /> Print License
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="flex items-center gap-2 px-4 py-2 bg-[#FAF8F4] border border-[#D5CEC2] hover:border-[#1D1612] text-xs font-medium text-[#1D1612] transition-colors cursor-pointer"
+          >
+            <Printer size={14} />
+            <span>Print Certificate</span>
           </button>
-          <button className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-500/20 cursor-pointer">
-             <Download size={18} /> Download (PDF)
+          <button
+            type="button"
+            onClick={handleDownloadCertificate}
+            className="flex items-center gap-2 px-4 py-2 bg-[#1D1612] hover:bg-[#E0522D] text-white text-xs font-medium transition-colors cursor-pointer"
+          >
+            <Download size={14} />
+            <span>Download Record</span>
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        {/* Main Certificate View */}
-        <div className="lg:col-span-2 space-y-8">
-           <div className="bg-white rounded-[40px] border-4 border-slate-100 p-1 relative overflow-hidden shadow-2xl">
-              <div className="bg-white rounded-[36px] border border-slate-100 p-12 relative overflow-hidden">
-                 {/* Decorative Background */}
-                 <div className="absolute inset-0 pointer-events-none">
-                    <div className="absolute top-0 right-0 w-96 h-96 bg-blue-50 bg-opacity-30 rounded-full -mr-48 -mt-48 blur-3xl" />
-                    <div className="absolute inset-0 border-[32px] border-slate-50/50 rounded-[36px]" />
-                 </div>
+      {statusFeedback && (
+        <div
+          role="status"
+          className="p-3 bg-[#F0FDF4] border border-[#BBF7D0] text-xs text-[#16A34A]"
+        >
+          {statusFeedback}
+        </div>
+      )}
 
-                 {/* Certificate Header */}
-                 <div className="relative z-10 flex flex-col items-center text-center mb-12">
-                    <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center shadow-xl shadow-blue-600/20 mb-6">
-                       <ShieldCheck size={32} className="text-white" />
-                    </div>
-                    <h2 className="text-sm font-black text-blue-600 uppercase tracking-[0.2em] mb-2 font-mono">Official Operational License</h2>
-                    <p className="text-sm font-bold text-slate-400 uppercase tracking-widest leading-loose">
-                      Federal Democratic Republic of Ethiopia<br/>
-                      Addis Ababa City Administration
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left 8-Col Official Bilingual Operational License Document */}
+        <div className="lg:col-span-8 space-y-6">
+          <div className="bg-white border-2 border-[#1D1612] p-6 sm:p-10 space-y-8">
+            {/* Certificate Crest & Bilingual Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E2DBD0]">
+              <div className="space-y-1">
+                <p className="font-mono text-[11px] text-[#E0522D] tracking-wider">
+                  FEDERAL DEMOCRATIC REPUBLIC OF ETHIOPIA
+                </p>
+                <h2 className="text-xl font-display font-semibold text-[#1D1612]">
+                  Addis Ababa City Administration · Trade Bureau
+                </h2>
+                <p className="text-xs text-[#6E6258]">
+                  የአዲስ አበባ ከተማ አስተዳደር ንግድ ቢሮ ኦፊሴላዊ የሥራ ፈቃድ
+                </p>
+              </div>
+              <div className="text-left sm:text-right">
+                <span className="font-mono text-xs text-[#7D7065] block">STATUS</span>
+                <span
+                  className={`font-mono text-sm font-bold ${
+                    permit.status === 'Active'
+                      ? 'text-[#16A34A]'
+                      : permit.status === 'Pending'
+                      ? 'text-[#D97706]'
+                      : 'text-[#DC2626]'
+                  }`}
+                >
+                  {permit.status.toUpperCase()}
+                </span>
+              </div>
+            </div>
+
+            {/* Bilingual Entity Particulars & QR Block */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center py-4 border-b border-[#E2DBD0]">
+              <div className="md:col-span-8 space-y-4">
+                <div>
+                  <p className="text-[11px] font-mono text-[#7D7065]">
+                    REGISTERED LEGAL ENTITY (ENGLISH)
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onSelectBusiness(business.id)}
+                    className="text-xl font-display font-semibold text-[#1D1612] hover:text-[#E0522D] flex items-center gap-1.5 transition-colors cursor-pointer mt-0.5"
+                  >
+                    <span>{permit.businessName}</span>
+                    <ExternalLink size={14} />
+                  </button>
+                </div>
+
+                <div>
+                  <p className="text-[11px] font-mono text-[#7D7065]">
+                    የንግድ ተቋም ህጋዊ ስም (AMHARIC)
+                  </p>
+                  <p className="text-lg font-semibold text-[#1D1612] mt-0.5">
+                    {business.amharicName || permit.businessName}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <p className="text-[11px] font-mono text-[#7D7065]">FEDERAL TIN</p>
+                    <p className="font-mono text-sm font-semibold text-[#1D1612] tabular-nums">
+                      {business.tin}
                     </p>
-                 </div>
-
-                 {/* Business Particulars */}
-                 <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-12 py-12 border-y border-slate-100 mb-12">
-                    <div className="space-y-8">
-                       <div className="space-y-1">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Business Name (English)</p>
-                          <h3 className="text-2xl font-black text-slate-900 group cursor-pointer hover:text-blue-600 transition-colors" onClick={() => onSelectBusiness(business.id)}>
-                            {permit.businessName} <ExternalLink size={16} className="inline ml-1" />
-                          </h3>
-                       </div>
-                       <div className="space-y-1">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Business Name (Amharic)</p>
-                          <h3 className="text-2xl font-black text-slate-900 italic font-amharic ethiopic">{business.amharicName}</h3>
-                       </div>
-                       <div className="space-y-1">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">TIN ID</p>
-                          <p className="text-xl font-bold text-slate-900 font-mono tracking-widest">{business.tin}</p>
-                       </div>
-                    </div>
-
-                    <div className="flex flex-col items-center justify-center p-8 bg-slate-50 rounded-3xl border border-slate-100 relative group overflow-hidden">
-                       <div className="relative w-48 h-48 bg-white p-4 rounded-2xl shadow-xl transition-transform group-hover:scale-105 duration-500">
-                          <div className="w-full h-full border-2 border-slate-100 rounded-lg flex items-center justify-center relative">
-                             <QrCode size={120} className="text-slate-900" />
-                             <div className="absolute inset-x-0 bottom-0 bg-white/90 backdrop-blur-sm text-[8px] font-bold text-center py-1 border-t border-slate-100">
-                               QR-VERIFIED • AACA
-                             </div>
-                          </div>
-                       </div>
-                       <button 
-                        onClick={() => setShowQR(true)}
-                        className="mt-6 text-xs font-black text-blue-600 uppercase tracking-widest hover:underline cursor-pointer"
-                       >
-                         Preview Public Verify View
-                       </button>
-                    </div>
-                 </div>
-
-                 {/* License Details */}
-                 <div className="relative z-10 grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
-                    <LicenseField label="License Type" value={permit.type} />
-                    <LicenseField label="Permit ID" value={permit.permitNumber} />
-                    <LicenseField label="Issue Date" value="15 Jan 2024" />
-                    <LicenseField label="Expiry Date" value={permit.expiryDate} isHighlight />
-                 </div>
-
-                 {/* Security Footer */}
-                 <div className="relative z-10 flex items-center justify-between pt-8 border-t border-slate-50">
-                    <div className="flex items-center gap-3">
-                       <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
-                          <Globe size={18} />
-                       </div>
-                       <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-loose">
-                         Verification Portal<br/>
-                         verify.aaca.gov.et
-                       </p>
-                    </div>
-                    <div className="text-right">
-                       <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-loose">
-                         Digital Hash Key<br/>
-                         0x821...9B2
-                       </p>
-                    </div>
-                 </div>
-              </div>
-           </div>
-
-           {/* Inspections & Enforcement Log */}
-           <div className="bg-white rounded-[32px] border border-slate-200 p-10 shadow-sm space-y-8">
-              <div className="flex items-center justify-between">
-                 <h3 className="text-xl font-bold text-slate-900">Enforcement & Inspection History</h3>
-                 <button className="text-xs font-black text-blue-600 uppercase tracking-widest hover:underline cursor-pointer">
-                   Log New Activity
-                 </button>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-mono text-[#7D7065]">JURISDICTION</p>
+                    <p className="text-sm font-medium text-[#1D1612]">
+                      {business.subCity}, Woreda {business.woreda}
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <div className="space-y-4">
-                 {[
-                   { date: '12 Feb 2024', officer: 'Tewodros Solomon', result: 'COMPLIANT', notes: 'Routine sanitation and safety check passed.' },
-                   { date: '15 Jan 2024', officer: 'Lidya Girma', result: 'ISSUED', notes: 'Renewal permit approved after fee reconciliation.' }
-                 ].map((log, i) => (
-                   <div key={i} className="flex gap-6 p-6 rounded-2xl bg-slate-50 border border-slate-100 group hover:border-slate-300 transition-all">
-                      <div className="w-12 h-12 bg-white rounded-xl shadow-sm border border-slate-100 flex-shrink-0 flex items-center justify-center text-slate-400">
-                         <ShieldCheck size={20} />
-                      </div>
-                      <div className="flex-1 space-y-3">
-                        <div className="flex items-center justify-between">
-                           <div className="flex items-center gap-3">
-                              <span className="text-sm font-bold text-slate-900">{log.officer}</span>
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest ${
-                                log.result === 'COMPLIANT' ? 'bg-emerald-50 text-emerald-600' : 'bg-blue-50 text-blue-600'
-                              }`}>
-                                {log.result}
-                              </span>
-                           </div>
-                           <span className="text-xs font-bold text-slate-400">{log.date}</span>
-                        </div>
-                        <p className="text-sm font-medium text-slate-600 leading-relaxed">{log.notes}</p>
-                      </div>
-                   </div>
-                 ))}
+              <div className="md:col-span-4 bg-[#FAF8F4] border border-[#D5CEC2] p-5 flex flex-col items-center text-center gap-3">
+                <div className="w-28 h-28 bg-white border border-[#1D1612] flex items-center justify-center">
+                  <QrCode size={84} className="text-[#1D1612]" />
+                </div>
+                <span className="font-mono text-[10px] text-[#6E6258]">
+                  AACA · {permit.permitNumber}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onVerifyPermit && onVerifyPermit(permit.permitNumber)
+                  }
+                  className="w-full py-1.5 bg-[#1D1612] hover:bg-[#E0522D] text-white text-[11px] font-medium transition-colors cursor-pointer"
+                >
+                  Open Public QR Verify ↗
+                </button>
               </div>
-           </div>
-        </div>
+            </div>
 
-        {/* Sidebar Info */}
-        <div className="space-y-6">
-           <div className="bg-white rounded-[32px] border border-slate-200 p-8 shadow-sm space-y-8">
-              <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Identity Profile</h4>
-              
-              <div className="flex items-center gap-4 bg-slate-50 p-6 rounded-2xl relative overflow-hidden group hover:bg-white transition-all border border-slate-100 cursor-pointer" onClick={() => onSelectBusiness(business.id)}>
-                 <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center font-bold text-slate-400 group-hover:text-blue-600 transition-colors">
-                    {permit.businessName.charAt(0)}
-                 </div>
-                 <div className="flex-1">
-                    <p className="text-sm font-bold text-slate-900">{permit.businessName}</p>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Woreda 03, Bole</p>
-                 </div>
-                 <ChevronRight size={16} className="text-slate-300 group-hover:text-blue-600" />
+            {/* 4-Column License Metadata */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div>
+                <p className="text-[11px] font-mono text-[#7D7065]">LICENSE CATEGORY</p>
+                <p className="text-xs font-semibold text-[#1D1612] mt-1">
+                  {permit.type}
+                </p>
               </div>
-
-              <div className="space-y-4">
-                 <SidebarMetric icon={User} label="License Holder" value={permit.owner} />
-                 <SidebarMetric icon={Clock} label="Renewal Window" value="Starts Dec 2024" isWarning />
-                 <SidebarMetric icon={History} label="Last Audit" value="12 Feb 2024" />
+              <div>
+                <p className="text-[11px] font-mono text-[#7D7065]">PERMIT NUMBER</p>
+                <p className="text-xs font-mono font-semibold text-[#E0522D] mt-1 tabular-nums">
+                  {permit.permitNumber}
+                </p>
               </div>
-
-              <div className="pt-8 border-t border-slate-50 space-y-4">
-                 <button className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold text-sm hover:bg-slate-800 transition-all cursor-pointer flex items-center justify-center gap-2">
-                    Request Renewal
-                 </button>
-                 <button className="w-full py-4 border border-rose-100 text-rose-500 rounded-2xl font-bold text-sm hover:bg-rose-50 transition-all cursor-pointer flex items-center justify-center gap-2">
-                    <ShieldAlert size={18} /> Revoke License
-                 </button>
+              <div>
+                <p className="text-[11px] font-mono text-[#7D7065]">ISSUE DATE</p>
+                <p className="text-xs font-mono text-[#1D1612] mt-1 tabular-nums">
+                  {permit.issueDate}
+                </p>
               </div>
-           </div>
-
-           <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-[32px] p-8 text-white relative overflow-hidden shadow-xl shadow-blue-500/20">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 blur-2xl" />
-              <div className="relative z-10 space-y-6">
-                 <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-                    <ShieldCheck size={20} />
-                 </div>
-                 <div>
-                    <h4 className="text-xl font-bold">AACA Compliance</h4>
-                    <p className="text-sm font-medium text-blue-100/80 mt-2 leading-relaxed">This permit is protected by cryptographic integrity checks and is recognized by all federal ministries.</p>
-                 </div>
-                 <div className="pt-4">
-                    <p className="text-[10px] font-black text-blue-200 uppercase tracking-[0.2em]">Verified Secure ✓</p>
-                 </div>
+              <div>
+                <p className="text-[11px] font-mono text-[#7D7065]">EXPIRY DATE</p>
+                <p className="text-xs font-mono font-semibold text-[#1D1612] mt-1 tabular-nums">
+                  {permit.expiryDate}
+                </p>
               </div>
-           </div>
-        </div>
-      </div>
+            </div>
 
-      <AnimatePresence>
-        {showQR && (
-           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-              <motion.div 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setShowQR(false)}
-                className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
-              />
-              <motion.div
-                initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                className="relative bg-white rounded-[40px] shadow-2xl p-10 max-w-sm w-full text-center space-y-8"
+            {/* Cryptographic Hash Footer */}
+            <div className="pt-4 border-t border-[#E2DBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#6E6258]">
+              <span>Verification Endpoint: verify.aaca.gov.et/{permit.permitNumber}</span>
+              <span className="font-mono text-[11px] text-[#1D1612]">
+                Hash: {hash}
+              </span>
+            </div>
+          </div>
+
+          {/* Field Enforcement & Inspection History */}
+          <div className="bg-[#FAF8F4] border border-[#D5CEC2] p-6 sm:p-8 space-y-6">
+            <div className="flex items-center justify-between pb-4 border-b border-[#E2DBD0]">
+              <div>
+                <h3 className="text-base font-display font-semibold text-[#1D1612]">
+                  Field Enforcement & Inspection Ledger
+                </h3>
+                <p className="text-xs text-[#6E6258] mt-0.5">
+                  On-site sanitary, zoning, and QR display audits logged by Woreda inspectors
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsInspectionModalOpen(true)}
+                className="px-3.5 py-2 bg-[#1D1612] hover:bg-[#E0522D] text-white text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                 <div className="w-20 h-20 bg-blue-50 text-blue-600 rounded-3xl mx-auto flex items-center justify-center">
-                    <QrCode size={40} />
-                 </div>
-                 <div>
-                    <h3 className="text-2xl font-bold text-slate-900">QR Deep-Link</h3>
-                    <p className="text-sm font-medium text-slate-500 mt-2 italic leading-relaxed">Scan to access the public verification portal for this license.</p>
-                 </div>
-                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between text-[10px] font-black text-slate-400 uppercase tracking-widest break-all gap-4">
-                    <span>verify.aaca.gov.et/BP-2024-0012</span>
-                    <button className="p-2 bg-white rounded-lg text-slate-900 shadow-sm cursor-pointer hover:bg-slate-100 transition-colors">
-                       <ExternalLink size={14} />
-                    </button>
-                 </div>
-                 <button 
-                  onClick={() => setShowQR(false)}
-                  className="w-full py-4 text-xs font-black text-slate-400 uppercase tracking-widest hover:text-slate-600 cursor-pointer"
-                 >
-                   Dismiss Preview
-                 </button>
-              </motion.div>
-           </div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
+                <Plus size={13} />
+                <span>Log Field Inspection</span>
+              </button>
+            </div>
 
-function LicenseField({ label, value, isHighlight }: { label: string; value: string; isHighlight?: boolean }) {
-  return (
-    <div className="space-y-1">
-      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
-      <p className={`text-sm font-black ${isHighlight ? 'text-rose-500' : 'text-slate-900'}`}>{value}</p>
-    </div>
-  );
-}
+            <div className="space-y-3">
+              {permitInspections.map((log) => (
+                <div
+                  key={log.id}
+                  className="p-4 bg-white border border-[#E2DBD0] space-y-2"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-[#1D1612]">
+                        {log.officer}
+                      </span>
+                      <span>·</span>
+                      <span
+                        className={`font-mono text-[11px] font-semibold ${
+                          log.result === 'COMPLIANT'
+                            ? 'text-[#16A34A]'
+                            : log.result === 'NOTICE'
+                            ? 'text-[#DC2626]'
+                            : 'text-[#E0522D]'
+                        }`}
+                      >
+                        {log.result}
+                      </span>
+                    </div>
+                    <span className="font-mono text-[11px] text-[#7D7065]">
+                      {log.date}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#4A4039] leading-relaxed">{log.notes}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
 
-function SidebarMetric({ icon: Icon, label, value, isWarning }: { icon: any; label: string; value: string; isWarning?: boolean }) {
-  return (
-    <div className="flex items-center gap-4">
-      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isWarning ? 'bg-amber-50 text-amber-600' : 'bg-slate-50 text-slate-400'}`}>
-        <Icon size={18} />
+        {/* Right 4-Col Lifecycle Actions Sidebar */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className="bg-[#FAF8F4] border border-[#D5CEC2] p-6 space-y-6">
+            <h3 className="text-sm font-display font-semibold text-[#1D1612] pb-3 border-b border-[#E2DBD0]">
+              License Lifecycle Controls
+            </h3>
+
+            <button
+              type="button"
+              onClick={() => onSelectBusiness(business.id)}
+              className="w-full p-4 bg-white border border-[#D5CEC2] hover:border-[#1D1612] flex items-center justify-between text-left transition-colors cursor-pointer"
+            >
+              <div>
+                <p className="text-xs font-semibold text-[#1D1612]">
+                  {permit.businessName}
+                </p>
+                <p className="text-[11px] text-[#6E6258] mt-0.5">
+                  {business.subCity}, Woreda {business.woreda}
+                </p>
+              </div>
+              <ChevronRight size={15} className="text-[#6E6258]" />
+            </button>
+
+            <div className="space-y-3 text-xs">
+              <div className="flex items-center justify-between py-1.5 border-b border-[#EFECE4]">
+                <span className="text-[#6E6258] flex items-center gap-2">
+                  <User size={13} />
+                  <span>License Holder</span>
+                </span>
+                <span className="font-medium text-[#1D1612]">{permit.owner}</span>
+              </div>
+              <div className="flex items-center justify-between py-1.5 border-b border-[#EFECE4]">
+                <span className="text-[#6E6258] flex items-center gap-2">
+                  <Clock size={13} />
+                  <span>Renewal Window</span>
+                </span>
+                <span className="font-mono text-[#D97706]">30 Days Prior</span>
+              </div>
+              <div className="flex items-center justify-between py-1.5">
+                <span className="text-[#6E6258] flex items-center gap-2">
+                  <History size={13} />
+                  <span>Inspections Logged</span>
+                </span>
+                <span className="font-mono text-[#1D1612] tabular-nums">
+                  {permitInspections.length}
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-[#E2DBD0] space-y-2.5">
+              <button
+                type="button"
+                onClick={handleRenew}
+                className="w-full py-2.5 bg-[#1D1612] hover:bg-[#E0522D] text-white text-xs font-medium transition-colors cursor-pointer"
+              >
+                Approve / Renew License (+1 Year)
+              </button>
+              <button
+                type="button"
+                onClick={handleRevoke}
+                className="w-full py-2.5 bg-[#FEF2F2] border border-[#FECACA] hover:border-[#DC2626] text-[#DC2626] text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <ShieldAlert size={14} />
+                <span>Revoke Operational License</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-[#23120B] text-[#FAF8F4] border border-[#3A2015] p-6 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-mono text-[#E0522D]">
+              <ShieldCheck size={15} />
+              <span>AACA CRYPTOGRAPHIC SEAL</span>
+            </div>
+            <p className="text-xs text-[#C8BEB4] leading-relaxed">
+              This permit is anchored in the Addis Ababa municipal registry and verifiable in real time by field enforcement scanners.
+            </p>
+          </div>
+        </div>
       </div>
-      <div>
-        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{label}</p>
-        <p className={`text-sm font-bold ${isWarning ? 'text-amber-700' : 'text-slate-900'}`}>{value}</p>
-      </div>
+
+      {/* Log Field Inspection Modal */}
+      <Modal
+        isOpen={isInspectionModalOpen}
+        onClose={() => setIsInspectionModalOpen(false)}
+        title={`Log Field Inspection · ${permit.permitNumber}`}
+      >
+        <form onSubmit={handleLogInspection} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-[#4A4039] mb-1">
+                Inspecting Officer
+              </label>
+              <input
+                type="text"
+                required
+                value={inspectionForm.officer}
+                onChange={(e) =>
+                  setInspectionForm({ ...inspectionForm, officer: e.target.value })
+                }
+                className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#4A4039] mb-1">
+                Inspection Outcome
+              </label>
+              <select
+                value={inspectionForm.result}
+                onChange={(e) =>
+                  setInspectionForm({
+                    ...inspectionForm,
+                    result: e.target.value as any,
+                  })
+                }
+                className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612]"
+              >
+                <option value="COMPLIANT">COMPLIANT</option>
+                <option value="ISSUED">ISSUED</option>
+                <option value="NOTICE">COMPLIANCE NOTICE</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[#4A4039] mb-1">
+              Field Inspection Notes *
+            </label>
+            <textarea
+              required
+              rows={3}
+              value={inspectionForm.notes}
+              onChange={(e) =>
+                setInspectionForm({ ...inspectionForm, notes: e.target.value })
+              }
+              placeholder="Document premises sanitation, fire safety egress, and QR signage placement..."
+              className="w-full bg-white border border-[#D5CEC2] p-3 text-xs text-[#1D1612]"
+            />
+          </div>
+
+          <div className="pt-4 border-t border-[#E2DBD0] flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setIsInspectionModalOpen(false)}
+              className="px-4 py-2 bg-[#EFECE4] text-xs font-medium text-[#1D1612] cursor-pointer"
+            >
+              {t('cancel')}
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2 bg-[#E0522D] text-white text-xs font-medium cursor-pointer"
+            >
+              Save Inspection Entry
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

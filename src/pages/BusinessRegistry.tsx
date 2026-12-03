@@ -1,26 +1,19 @@
 import React, { useState } from 'react';
-import { 
-  Building2, 
-  Search, 
-  Filter, 
-  MapPin, 
-  Calendar, 
-  Hash, 
+import {
+  Building2,
+  Search,
+  MapPin,
+  Hash,
   Plus,
   Download,
   CheckCircle2,
   AlertCircle,
-  MoreVertical,
   ChevronRight,
-  ChevronDown,
-  Globe,
-  User,
-  Phone,
-  Mail
 } from 'lucide-react';
-import { motion } from 'motion/react';
-import { BUSINESSES, SUB_CITIES, SECTORS } from '../data/mockData';
+import { SUB_CITIES, SECTORS } from '../data/mockData';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAppData } from '../contexts/AppDataContext';
+import { filterBusinesses, isValidTIN } from '../lib/permitLogic';
 import Modal from '../components/Modal';
 
 interface BusinessRegistryProps {
@@ -29,340 +22,455 @@ interface BusinessRegistryProps {
 
 export default function BusinessRegistry({ onSelectBusiness }: BusinessRegistryProps) {
   const { t } = useLanguage();
+  const { businesses, addBusiness } = useAppData();
+
   const [searchTerm, setSearchTerm] = useState('');
   const [filterSubCity, setFilterSubCity] = useState('');
   const [filterSector, setFilterSector] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [exportMessage, setExportMessage] = useState('');
+
   const [formData, setFormData] = useState({
     name: '',
+    amharicName: '',
     tin: '',
     owner: '',
     sector: SECTORS[0],
     subCity: SUB_CITIES[0],
-    woreda: ''
+    woreda: '03',
   });
+
+  const filteredBusinesses = filterBusinesses(
+    businesses,
+    searchTerm,
+    filterSubCity,
+    filterSector
+  );
+
+  const activeCount = businesses.filter((b) => b.status === 'Active').length;
+  const reviewOrSuspendedCount = businesses.length - activeCount;
+
+  const handleExportCSV = () => {
+    const headers = ['ID', 'Name', 'TIN', 'Owner', 'Sector', 'SubCity', 'Woreda', 'Status'];
+    const rows = filteredBusinesses.map((b) =>
+      [b.id, `"${b.name}"`, b.tin, `"${b.owner}"`, b.sector, b.subCity, b.woreda, b.status].join(',')
+    );
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'aaca-business-registry.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    setExportMessage(`Exported ${filteredBusinesses.length} business records to CSV.`);
+    setTimeout(() => setExportMessage(''), 3500);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    
-    // Simulate API call
+    if (!formData.name.trim()) {
+      setFormError('Business legal name is required.');
+      return;
+    }
+    if (!isValidTIN(formData.tin)) {
+      setFormError('Federal TIN must be an exact 10-digit numeric identifier (e.g. 0012345678).');
+      return;
+    }
+    if (!formData.owner.trim()) {
+      setFormError('Primary owner full legal name is required.');
+      return;
+    }
+
+    setFormError('');
+    addBusiness({
+      name: formData.name,
+      amharicName: formData.amharicName,
+      tin: formData.tin,
+      owner: formData.owner,
+      sector: formData.sector,
+      subCity: formData.subCity,
+      woreda: formData.woreda || '03',
+    });
+
+    setIsSuccess(true);
     setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSuccess(true);
-      setTimeout(() => {
-        setIsModalOpen(false);
-        setIsSuccess(false);
-        setFormData({ name: '', tin: '', owner: '', sector: SECTORS[0], subCity: SUB_CITIES[0], woreda: '' });
-      }, 2000);
-    }, 1500);
+      setIsModalOpen(false);
+      setIsSuccess(false);
+      setFormData({
+        name: '',
+        amharicName: '',
+        tin: '',
+        owner: '',
+        sector: SECTORS[0],
+        subCity: SUB_CITIES[0],
+        woreda: '03',
+      });
+    }, 1000);
   };
 
-  const filteredBusinesses = BUSINESSES.filter(b => {
-    const matchesSearch = b.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                         b.tin.includes(searchTerm);
-    const matchesSubCity = !filterSubCity || b.subCity === filterSubCity;
-    const matchesSector = !filterSector || b.sector === filterSector;
-    return matchesSearch && matchesSubCity && matchesSector;
-  });
-
   return (
-    <div className="space-y-8 animate-fade-in pb-12">
+    <div className="space-y-8 pb-12">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E2DBD0]">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">{t('businesses')}</h1>
-          <p className="text-slate-500 font-medium">{t('manageVerifySubtitle')}</p>
+          <h1 className="text-3xl font-display font-light text-[#1D1612] tracking-tight">
+            {t('businesses')}
+          </h1>
+          <p className="text-xs text-[#6E6258] mt-1">
+            Addis Ababa Commercial Entity & Federal TIN Registry
+          </p>
         </div>
-        <div className="flex gap-3">
-          <button className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-50 transition-all cursor-pointer shadow-sm">
-            <Download size={16} /> {t('exportCSV')}
-          </button>
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-blue-700 transition-all cursor-pointer shadow-lg shadow-blue-500/20"
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            className="flex items-center gap-2 px-4 py-2.5 bg-[#FAF8F4] border border-[#D5CEC2] hover:border-[#1D1612] text-xs font-medium text-[#1D1612] transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Plus size={18} /> {t('registerBusiness')}
+            <Download size={14} />
+            <span>{t('exportCSV')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFormError('');
+              setIsSuccess(false);
+              setIsModalOpen(true);
+            }}
+            className="flex items-center gap-2 px-4 py-2.5 bg-[#E0522D] hover:bg-[#C84320] text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Plus size={14} />
+            <span>{t('registerBusiness')}</span>
           </button>
         </div>
       </div>
 
-      {/* Stats Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center">
-             <Building2 size={24} />
-          </div>
-          <div>
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('registeredEntities')}</p>
-            <p className="text-2xl font-black text-slate-900">1,248</p>
-          </div>
+      {exportMessage && (
+        <div
+          role="status"
+          className="p-3 bg-[#F0FDF4] border border-[#BBF7D0] text-xs text-[#16A34A]"
+        >
+          {exportMessage}
         </div>
-        <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
-             <Hash size={24} />
-          </div>
+      )}
+
+      {/* 3-Column Summary Metrics */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-[#FAF8F4] border border-[#D5CEC2] p-5 flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('activeTINs')}</p>
-            <p className="text-2xl font-black text-slate-900">1,192</p>
+            <p className="text-xs text-[#6E6258]">Registered Entities</p>
+            <p className="text-2xl font-display font-semibold text-[#1D1612] font-mono tabular-nums mt-1">
+              {businesses.length}
+            </p>
           </div>
+          <Building2 size={20} className="text-[#1D1612]" />
         </div>
-        <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center">
-             <AlertCircle size={24} />
-          </div>
+        <div className="bg-[#FAF8F4] border border-[#D5CEC2] p-5 flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('pendingVerification')}</p>
-            <p className="text-2xl font-black text-slate-900">56</p>
+            <p className="text-xs text-[#6E6258]">Active TINs</p>
+            <p className="text-2xl font-display font-semibold text-[#16A34A] font-mono tabular-nums mt-1">
+              {activeCount}
+            </p>
           </div>
+          <Hash size={20} className="text-[#16A34A]" />
+        </div>
+        <div className="bg-[#FAF8F4] border border-[#D5CEC2] p-5 flex items-center justify-between">
+          <div>
+            <p className="text-xs text-[#6E6258]">Review / Suspended</p>
+            <p className="text-2xl font-display font-semibold text-[#D97706] font-mono tabular-nums mt-1">
+              {reviewOrSuspendedCount}
+            </p>
+          </div>
+          <AlertCircle size={20} className="text-[#D97706]" />
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-4">
+      {/* Search & Filter Toolbar */}
+      <div className="bg-[#FAF8F4] border border-[#D5CEC2] p-4 flex flex-col md:flex-row gap-3">
         <div className="flex-1 relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-          <input 
-            type="text" 
-            placeholder={t('searchBusiness')}
+          <Search
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7D7065]"
+            size={15}
+          />
+          <input
+            type="text"
+            aria-label={t('searchRegistryPlaceholder')}
+            placeholder={t('searchRegistryPlaceholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-100 rounded-xl py-3 pl-12 pr-4 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500/10 focus:border-blue-500"
+            className="w-full bg-white border border-[#D5CEC2] py-2.5 pl-9 pr-4 text-xs text-[#1D1612] placeholder:text-[#8C7F73] focus:outline-none focus:border-[#1D1612]"
           />
         </div>
-        <div className="flex gap-4">
-          <div className="relative group">
-            <select 
-              value={filterSubCity}
-              onChange={(e) => setFilterSubCity(e.target.value)}
-              className="bg-slate-50 border border-slate-100 rounded-xl pl-4 pr-10 py-3 text-xs font-bold text-slate-600 focus:outline-none focus:ring-1 focus:ring-blue-500/10 focus:border-blue-500 appearance-none cursor-pointer transition-all"
-            >
-              <option value="">{t('allSubCities')}</option>
-              {SUB_CITIES.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          </div>
-          <div className="relative group">
-            <select 
-              value={filterSector}
-              onChange={(e) => setFilterSector(e.target.value)}
-              className="bg-slate-50 border border-slate-100 rounded-xl pl-4 pr-10 py-3 text-xs font-bold text-slate-600 focus:outline-none focus:ring-1 focus:ring-blue-500/10 focus:border-blue-500 appearance-none cursor-pointer transition-all"
-            >
-              <option value="">{t('allSectors')}</option>
-              {SECTORS.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          </div>
+        <div className="flex flex-wrap gap-3">
+          <select
+            aria-label="Filter by Sub-City"
+            value={filterSubCity}
+            onChange={(e) => setFilterSubCity(e.target.value)}
+            className="bg-white border border-[#D5CEC2] px-3.5 py-2.5 text-xs font-medium text-[#1D1612] focus:outline-none focus:border-[#1D1612] cursor-pointer"
+          >
+            <option value="">{t('allSubCities')}</option>
+            {SUB_CITIES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter by Business Sector"
+            value={filterSector}
+            onChange={(e) => setFilterSector(e.target.value)}
+            className="bg-white border border-[#D5CEC2] px-3.5 py-2.5 text-xs font-medium text-[#1D1612] focus:outline-none focus:border-[#1D1612] cursor-pointer"
+          >
+            <option value="">{t('allSectors')}</option>
+            {SECTORS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
-      {/* Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {filteredBusinesses.map((business, i) => (
-          <motion.div
-            key={business.id}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: i * 0.05 }}
-            onClick={() => onSelectBusiness(business.id)}
-            className="bg-white rounded-3xl border border-slate-200 p-6 hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer group relative overflow-hidden"
+      {/* Business Dossier Grid */}
+      {filteredBusinesses.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filteredBusinesses.map((business) => (
+            <button
+              key={business.id}
+              type="button"
+              onClick={() => onSelectBusiness(business.id)}
+              className="bg-[#FAF8F4] border border-[#D5CEC2] hover:border-[#1D1612] p-6 text-left transition-colors cursor-pointer group flex flex-col justify-between gap-5"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-[11px] font-mono text-[#6E6258]">
+                  <span>TIN {business.tin}</span>
+                  <span
+                    className={
+                      business.status === 'Active'
+                        ? 'text-[#16A34A] font-semibold'
+                        : 'text-[#D97706] font-semibold'
+                    }
+                  >
+                    {business.status}
+                  </span>
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-display font-semibold text-[#1D1612] group-hover:text-[#E0522D] transition-colors">
+                    {business.name}
+                  </h2>
+                  <p className="text-xs text-[#6E6258] mt-0.5">
+                    {business.amharicName || business.name} · {business.sector}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-[#E2DBD0] space-y-2 text-xs text-[#574C44]">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <MapPin size={13} className="text-[#7D7065]" />
+                    <span>
+                      {business.subCity}, Woreda {business.woreda}
+                    </span>
+                  </span>
+                  <span className="font-mono text-[11px] text-[#7D7065] tabular-nums">
+                    {business.registrationDate}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-[#6E6258]">Owner: {business.owner}</span>
+                  <span className="text-xs font-medium text-[#1D1612] group-hover:text-[#E0522D] flex items-center gap-1">
+                    <span>Dossier</span>
+                    <ChevronRight size={13} />
+                  </span>
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="py-16 text-center bg-[#FAF8F4] border border-[#D5CEC2] space-y-3">
+          <h3 className="text-base font-display font-semibold text-[#1D1612]">
+            No Matching Registered Entities
+          </h3>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchTerm('');
+              setFilterSubCity('');
+              setFilterSector('');
+            }}
+            className="px-4 py-2 bg-[#1D1612] text-white text-xs font-medium cursor-pointer"
           >
-            <div className={`absolute top-0 left-0 w-1.5 h-full ${
-              business.status === 'Active' ? 'bg-emerald-500' : 'bg-amber-500'
-            }`} />
-            
-            <div className="flex items-start justify-between mb-6">
-              <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center font-black text-xl text-slate-400 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors uppercase">
-                {business.name.charAt(0)}
-              </div>
-              <button className="p-2 text-slate-300 hover:text-slate-600 rounded-lg transition-colors cursor-pointer">
-                <MoreVertical size={18} />
-              </button>
-            </div>
+            Reset Filters
+          </button>
+        </div>
+      )}
 
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-xl font-bold text-slate-900 group-hover:text-blue-600 transition-colors truncate uppercase">
-                  {business.name}
-                </h3>
-                <div className="flex items-center gap-2 mt-1">
-                  <Hash size={12} className="text-slate-400" />
-                  <span className="text-[10px] font-black text-slate-400 tracking-widest uppercase">TIN: {business.tin}</span>
-                </div>
-              </div>
-
-              <div className="space-y-2 pt-4 border-t border-slate-50">
-                 <div className="flex items-center gap-3 text-slate-500">
-                    <MapPin size={14} className="flex-shrink-0" />
-                    <span className="text-xs font-medium truncate">{business.subCity}, Woreda 03</span>
-                 </div>
-                 <div className="flex items-center gap-3 text-slate-500">
-                    <Calendar size={14} className="flex-shrink-0" />
-                    <span className="text-xs font-medium italic">Reg: {business.registrationDate}</span>
-                 </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-4">
-                <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
-                  business.status === 'Active' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'
-                }`}>
-                  {business.status}
-                </span>
-                <div className="flex items-center gap-1 text-xs font-bold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">
-                  Details <ChevronRight size={14} />
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      <Modal 
-        isOpen={isModalOpen} 
-        onClose={() => {
-          if (!isSubmitting) {
-            setIsModalOpen(false);
-            setIsSuccess(false);
-          }
-        }} 
+      {/* Register Business Modal */}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
         title={t('registerBusiness')}
       >
         {isSuccess ? (
-          <div className="py-12 flex flex-col items-center text-center animate-in fade-in zoom-in duration-500">
-            <div className="w-24 h-24 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-emerald-500/10">
-              <CheckCircle2 size={48} />
-            </div>
-            <h3 className="text-2xl font-black text-slate-900 uppercase tracking-tight mb-2">{t('registrationComplete')}</h3>
-            <p className="text-slate-500 font-medium max-w-sm">
-              {t('registrationSuccessText')}
+          <div className="py-8 text-center space-y-3">
+            <CheckCircle2 size={36} className="text-[#16A34A] mx-auto" />
+            <h4 className="text-lg font-display font-semibold text-[#1D1612]">
+              {t('businessRegistered')}
+            </h4>
+            <p className="text-xs text-[#6E6258] max-w-sm mx-auto">
+              {t('syncingRegistry')}
             </p>
           </div>
         ) : (
-          <form className="space-y-8" onSubmit={handleSubmit}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('businessLegalName')}</label>
-                <div className="relative group">
-                  <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-                  <input 
-                    required
-                    type="text" 
-                    value={formData.name}
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-[20px] pl-12 pr-4 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all placeholder:text-slate-300" 
-                    placeholder={t('placeholderBusinessName')} 
-                  />
-                </div>
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            {formError && (
+              <div
+                role="alert"
+                className="p-3 bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#DC2626]"
+              >
+                {formError}
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('tinNumber')}</label>
-                <div className="relative group">
-                  <Hash className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-                  <input 
-                    required
-                    type="text" 
-                    value={formData.tin}
-                    onChange={(e) => setFormData({...formData, tin: e.target.value})}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-[20px] pl-12 pr-4 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all placeholder:text-slate-300" 
-                    placeholder={t('placeholderTIN')} 
-                  />
-                </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="reg-biz-name"
+                  className="block text-xs font-medium text-[#4A4039] mb-1"
+                >
+                  {t('businessLegalName')} *
+                </label>
+                <input
+                  id="reg-biz-name"
+                  type="text"
+                  required
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="e.g.Bole Coffee Export PLC"
+                  className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612] focus:outline-none focus:border-[#1D1612]"
+                />
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('ownerFullName')}</label>
-                <div className="relative group">
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-                  <input 
-                    required
-                    type="text" 
-                    value={formData.owner}
-                    onChange={(e) => setFormData({...formData, owner: e.target.value})}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-[20px] pl-12 pr-4 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all placeholder:text-slate-300" 
-                    placeholder={t('placeholderOwnerName')} 
-                  />
-                </div>
+
+              <div>
+                <label
+                  htmlFor="reg-biz-tin"
+                  className="block text-xs font-medium text-[#4A4039] mb-1"
+                >
+                  {t('tinNumber')} (10 Digits) *
+                </label>
+                <input
+                  id="reg-biz-tin"
+                  type="text"
+                  required
+                  maxLength={10}
+                  value={formData.tin}
+                  onChange={(e) => setFormData({ ...formData, tin: e.target.value })}
+                  placeholder="0012345678"
+                  className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs font-mono text-[#1D1612] focus:outline-none focus:border-[#1D1612]"
+                />
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('businessSector')}</label>
-                <div className="relative group">
-                  <select 
-                    value={formData.sector}
-                    onChange={(e) => setFormData({...formData, sector: e.target.value})}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-[20px] px-6 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all appearance-none cursor-pointer"
-                  >
-                    {SECTORS.map(s => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                  <ChevronDown size={18} className="absolute right-6 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 pointer-events-none transition-colors" />
-                </div>
+
+              <div>
+                <label
+                  htmlFor="reg-biz-owner"
+                  className="block text-xs font-medium text-[#4A4039] mb-1"
+                >
+                  {t('ownerFullName')} *
+                </label>
+                <input
+                  id="reg-biz-owner"
+                  type="text"
+                  required
+                  value={formData.owner}
+                  onChange={(e) => setFormData({ ...formData, owner: e.target.value })}
+                  placeholder="Full Legal Name"
+                  className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612] focus:outline-none focus:border-[#1D1612]"
+                />
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('subCity')}</label>
-                <div className="relative group">
-                  <select 
-                    value={formData.subCity}
-                    onChange={(e) => setFormData({...formData, subCity: e.target.value})}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-[20px] px-6 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all appearance-none cursor-pointer"
-                  >
-                    {SUB_CITIES.map(s => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                  <ChevronDown size={18} className="absolute right-6 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 pointer-events-none transition-colors" />
-                </div>
+
+              <div>
+                <label
+                  htmlFor="reg-biz-sector"
+                  className="block text-xs font-medium text-[#4A4039] mb-1"
+                >
+                  {t('businessSector')}
+                </label>
+                <select
+                  id="reg-biz-sector"
+                  value={formData.sector}
+                  onChange={(e) => setFormData({ ...formData, sector: e.target.value })}
+                  className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612] focus:outline-none focus:border-[#1D1612]"
+                >
+                  {SECTORS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('woreda')}</label>
-                <div className="relative group">
-                  <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-                  <input 
-                    required
-                    type="text" 
-                    value={formData.woreda}
-                    onChange={(e) => setFormData({...formData, woreda: e.target.value})}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-[20px] pl-12 pr-4 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all placeholder:text-slate-300" 
-                    placeholder={t('placeholderWoreda')} 
-                  />
-                </div>
+
+              <div>
+                <label
+                  htmlFor="reg-biz-subcity"
+                  className="block text-xs font-medium text-[#4A4039] mb-1"
+                >
+                  {t('subCity')}
+                </label>
+                <select
+                  id="reg-biz-subcity"
+                  value={formData.subCity}
+                  onChange={(e) => setFormData({ ...formData, subCity: e.target.value })}
+                  className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612] focus:outline-none focus:border-[#1D1612]"
+                >
+                  {SUB_CITIES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="reg-biz-woreda"
+                  className="block text-xs font-medium text-[#4A4039] mb-1"
+                >
+                  {t('woreda')}
+                </label>
+                <input
+                  id="reg-biz-woreda"
+                  type="text"
+                  required
+                  value={formData.woreda}
+                  onChange={(e) => setFormData({ ...formData, woreda: e.target.value })}
+                  placeholder="03"
+                  className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs font-mono text-[#1D1612] focus:outline-none focus:border-[#1D1612]"
+                />
               </div>
             </div>
-            
-            <div className="pt-8 border-t border-slate-100 flex gap-4">
-              <button 
+
+            <div className="pt-4 border-t border-[#E2DBD0] flex items-center justify-end gap-3">
+              <button
                 type="button"
-                disabled={isSubmitting}
                 onClick={() => setIsModalOpen(false)}
-                className="flex-1 py-4 bg-slate-50 text-slate-500 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-100 transition-all cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 bg-[#EFECE4] text-xs font-medium text-[#1D1612] hover:bg-[#E2DBD0] transition-colors cursor-pointer"
               >
                 {t('cancel')}
               </button>
-              <button 
+              <button
                 type="submit"
-                disabled={isSubmitting}
-                className="flex-[2] py-4 bg-blue-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-blue-700 transition-all shadow-xl shadow-blue-500/25 cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+                className="px-5 py-2 bg-[#E0522D] hover:bg-[#C84320] text-white text-xs font-medium transition-colors cursor-pointer"
               >
-                {isSubmitting ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    {t('processing')}
-                  </>
-                ) : (
-                  t('completeRegistration')
-                )}
+                {t('completeRegistration')}
               </button>
             </div>
           </form>
         )}
       </Modal>
-
-      {filteredBusinesses.length === 0 && (
-        <div className="py-32 text-center bg-white rounded-[40px] border border-slate-200 border-dashed">
-          <div className="w-20 h-20 bg-slate-50 rounded-3xl flex items-center justify-center mx-auto mb-6 text-slate-300">
-            <Filter size={40} />
-          </div>
-          <h3 className="text-xl font-bold text-slate-900">{t('noBusinessesFound')}</h3>
-          <p className="text-slate-500 mt-2 font-medium">{t('adjustFilters')}</p>
-        </div>
-      )}
     </div>
   );
 }

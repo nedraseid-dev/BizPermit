@@ -1,68 +1,63 @@
 import React, { useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
 
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
   children: React.ReactNode;
+  maxWidth?: string;
 }
 
-export default function Modal({ isOpen, onClose, title, children }: ModalProps) {
+export default function Modal({
+  isOpen,
+  onClose,
+  title,
+  children,
+  maxWidth = 'max-w-lg',
+}: ModalProps) {
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => {
-      document.body.style.overflow = 'unset';
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
     };
-  }, [isOpen]);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
-  const modalContent = (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 overflow-hidden">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1D1612]/65 backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div
+        className={`relative w-full ${maxWidth} bg-[#FAF8F4] text-[#1D1612] border border-[#1D1612] shadow-2xl overflow-hidden`}
+      >
+        {/* Top Architectural Bar */}
+        <div className="px-6 py-4 bg-[#EFECE4] border-b border-[#D5CEC2] flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2 h-2 bg-[#E0522D]" aria-hidden="true" />
+            <h3 className="text-sm font-display font-semibold tracking-tight text-[#1D1612]">
+              {title}
+            </h3>
+          </div>
+          <button
+            type="button"
             onClick={onClose}
-            className="absolute inset-0 bg-slate-900/80 backdrop-blur-md"
-          />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 30 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 30 }}
-            transition={{ type: "spring", duration: 0.5, bounce: 0.3 }}
-            className="relative bg-white rounded-[40px] shadow-[0_32px_64px_-12px_rgba(0,0,0,0.3)] w-full max-w-2xl flex flex-col max-h-[90vh] overflow-hidden border border-slate-100"
+            aria-label="Close modal"
+            className="p-1.5 text-[#574C44] hover:text-[#1D1612] hover:bg-[#E2DBD0] transition-colors cursor-pointer"
           >
-            {/* Header */}
-            <div className="px-10 py-8 border-b border-slate-50 flex items-center justify-between shrink-0 bg-white">
-              <div>
-                <h3 className="text-2xl font-black text-slate-900 uppercase tracking-tighter">{title}</h3>
-                <div className="h-1 w-12 bg-blue-600 mt-2 rounded-full" />
-              </div>
-              <button 
-                onClick={onClose}
-                className="p-3 hover:bg-slate-50 rounded-2xl text-slate-400 hover:text-slate-900 transition-all cursor-pointer group"
-              >
-                <X size={24} className="group-hover:rotate-90 transition-transform duration-300" />
-              </button>
-            </div>
-
-            {/* Body */}
-            <div className="p-10 overflow-y-auto custom-scrollbar flex-1 bg-white">
-              {children}
-            </div>
-          </motion.div>
+            <X size={16} />
+          </button>
         </div>
-      )}
-    </AnimatePresence>
-  );
 
-  return createPortal(modalContent, document.body);
+        {/* Body */}
+        <div className="p-6 max-h-[82vh] overflow-y-auto">{children}</div>
+      </div>
+    </div>
+  );
 }

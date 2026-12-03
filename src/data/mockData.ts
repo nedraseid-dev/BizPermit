@@ -1,179 +1,434 @@
-/**
- * Mock data for BizPermit Ethiopia
- */
+import type { BusinessRecord, PermitRecord } from '../lib/permitLogic';
 
 export const SUB_CITIES = [
-  "Bole", "Kirkos", "Arada", "Yeka", "Lideta", "Akaki Kality", "Nifas Silk Lafto", "Kolfe Keranio", "Gullele", "Addis Ketema", "Lemi Kura"
+  'Bole',
+  'Kirkos',
+  'Yeka',
+  'Arada',
+  'Lideta',
+  'Nifas Silk-Lafto',
+  'Addis Ketema',
+  'Gullele',
+  'Kolfe Keranio',
+  'Akaky Kaliti',
+  'Lemi Kura',
 ];
 
 export const SECTORS = [
-  "Hospitality", "Trade", "Health", "Construction", "Education", "IT & Services", "Manufacturing", "Agriculture"
+  'Food & Beverage',
+  'Technology',
+  'Construction',
+  'Retail & Trade',
+  'Healthcare',
+  'Logistics',
+  'Hospitality',
+  'Manufacturing',
 ];
 
 export const PERMIT_TYPES = [
-  "Business License", "Food & Beverage Safety", "Construction Permit", "Health Facility Permit", "Alcohol Sale License", "Signage & Advertisement"
+  'Trade License',
+  'Health Certificate',
+  'Signage Permit',
+  'Fire Safety',
+  'Environmental Clearance',
 ];
 
-export const BUSINESSES = [
-  { id: "b1", name: "Habesha Restaurant PLC", amharicName: "ሐበሻ ሬስቶራንት", tin: "0021456789", owner: "Dawit Bekele", subCity: "Bole", woreda: "03", sector: "Hospitality", status: "Active", phone: "+251911223344", email: "info@habesharestaurant.com", telegram: "@habesharesto", lat: "9.0049", lng: "38.7782", address: "Bole Road, Near Friendship Mall", registrationDate: "2023-05-12" },
-  { id: "b2", name: "Addis Ababa Pharmacy", amharicName: "አዲስ አበባ ፋርማሲ", tin: "0034512678", owner: "Selamawit Tadesse", subCity: "Arada", woreda: "08", sector: "Health", status: "Active", phone: "+251922334455", email: "contact@addispharmacy.et", telegram: "@addispharma", lat: "9.0105", lng: "38.7615", address: "Churchill Road, Piazza", registrationDate: "2024-02-20" },
-  { id: "b3", name: "Merkato General Trading", amharicName: "መርካቶ ጠቅላላ ንግድ", tin: "0056781234", owner: "Elias Lemma", subCity: "Addis Ketema", woreda: "11", sector: "Trade", status: "Active", address: "Merkato, Addis Ketema", registrationDate: "2021-11-15" },
-  { id: "b4", name: "Ethiopian Sky Hotels", amharicName: "የኢትዮጵያ ስካይ ሆቴሎች", tin: "0078923456", owner: "Makeda Wolde", subCity: "Nifas Silk-Lafto", woreda: "07", sector: "Hospitality", status: "Active", address: "Saris Area", registrationDate: "2022-06-30" },
-  { id: "b5", name: "Bole Supermarket", amharicName: "ቦሌ ሱፐርማርኬት", tin: "0091234567", owner: "Yonas Mengistu", subCity: "Bole", woreda: "05", sector: "Trade", status: "Active", address: "Africa Ave, Bole", registrationDate: "2024-04-15" },
-  { id: "b6", name: "Kirkos Engineering PLC", amharicName: "ቂርቆስ ኢንጂነሪንግ", tin: "0012345890", owner: "Abenezer Kebede", subCity: "Kirkos", woreda: "06", sector: "Construction", status: "Active", address: "Mexico Area", registrationDate: "2020-01-10" },
-  { id: "b7", name: "Yeka Medical Center", amharicName: "የካ ሕክምና ማዕከል", tin: "0023456901", owner: "Dr. Aster Ayele", subCity: "Yeka", woreda: "12", sector: "Health", status: "Active", address: "Megenagna Area", registrationDate: "2023-09-20" },
-  { id: "b8", name: "Lideta Auto Parts", amharicName: "ልደታ አውቶ ፓርትስ", tin: "0034567012", owner: "Girma Tesfaye", subCity: "Lideta", woreda: "04", sector: "Trade", status: "Suspended", address: "Geja Sefer", registrationDate: "2019-05-12" },
-  { id: "b9", name: "Gullele Coffee Export", amharicName: "ጉለሌ ቡና ላኪ", tin: "0045678123", owner: "Zenebech Guta", subCity: "Gullele", woreda: "09", sector: "Agriculture", status: "Active", address: "Gullele area", registrationDate: "2021-03-05" },
-  { id: "b10", name: "Akaki Textile Factory", amharicName: "አቃቂ ጨርቃ ጨርቅ ፋብሪካ", tin: "0056789234", owner: "Government Office", subCity: "Akaki Kality", woreda: "02", sector: "Manufacturing", status: "Active", address: "Akaki Industrial Zone", registrationDate: "2010-01-01" },
-  { id: "b11", name: "Piassa Book Store", amharicName: "ፒያሳ መጻሕፍት ቤት", tin: "0067890345", owner: "Tewodros Kassahun", subCity: "Arada", woreda: "06", sector: "Retail", status: "Active", address: "Piazza", registrationDate: "2015-08-20" },
-  { id: "b12", name: "Megenagna IT Solutions", amharicName: "መገናኛ አይቲ ሶሉሽንስ", tin: "0078901456", owner: "Sara Kebede", subCity: "Bole", woreda: "06", sector: "Technology", status: "Under Review", address: "Megenagna", registrationDate: "2024-10-10" },
-  { id: "b13", name: "Kolfe Bakery", amharicName: "ኮልፌ ዳቦ ቤት", tin: "0089012567", owner: "Meseret Hailu", subCity: "Kolfe Keranio", woreda: "14", sector: "Food & Beverage", status: "Active", address: "Ayertena", registrationDate: "2023-12-15" },
-  { id: "b14", name: "CMC Hardware", amharicName: "ሲኤምሲ ሃርድዌር", tin: "0090123678", owner: "Yared Negusse", subCity: "Yeka", woreda: "03", sector: "Trade", status: "Active", address: "CMC area", registrationDate: "2022-02-12" },
-  { id: "b15", name: "Sarbet Language School", amharicName: "ሳርቤት የቋንቋ ትምህርት ቤት", tin: "0001234789", owner: "Helen Berhe", subCity: "Nifas Silk-Lafto", woreda: "04", sector: "Education", status: "Active", address: "Sarbet", registrationDate: "2021-05-20" }
+export const MOCK_BUSINESSES: BusinessRecord[] = [
+  {
+    id: 'b1',
+    name: 'Habesha Restaurant PLC',
+    amharicName: 'ሐበሻ ሬስቶራንት ኃ.የተ.የግ.ማ',
+    tin: '0012345678',
+    owner: 'Dawit Bekele',
+    sector: 'Food & Beverage',
+    subCity: 'Bole',
+    woreda: '03',
+    permitsCount: 3,
+    status: 'Active',
+    registrationDate: '2021-03-14',
+    phone: '+251 911 234 567',
+    email: 'dawit.bekele@habesha.com',
+    telegram: '@dawit_habesha',
+    coordinates: '8.9956° N, 38.7892° E',
+  },
+  {
+    id: 'b2',
+    name: 'Abyssinia Tech Solutions',
+    amharicName: 'አቢሲኒያ ቴክ ሶሉሽንስ',
+    tin: '0023456789',
+    owner: 'Sara Tadesse',
+    sector: 'Technology',
+    subCity: 'Kirkos',
+    woreda: '08',
+    permitsCount: 2,
+    status: 'Active',
+    registrationDate: '2022-06-19',
+    phone: '+251 912 345 678',
+    email: 'sara@abyssiniatech.et',
+    telegram: '@sara_abyssinia',
+    coordinates: '9.0084° N, 38.7612° E',
+  },
+  {
+    id: 'b3',
+    name: 'Nile Construction Group',
+    amharicName: 'ናይል ኮንስትራክሽን ግሩፕ',
+    tin: '0034567890',
+    owner: 'Yohannes Haile',
+    sector: 'Construction',
+    subCity: 'Yeka',
+    woreda: '05',
+    permitsCount: 4,
+    status: 'Active',
+    registrationDate: '2019-11-02',
+    phone: '+251 913 456 789',
+    email: 'yohannes@nilebuild.et',
+    telegram: '@yohannes_nile',
+    coordinates: '9.0231° N, 38.8015° E',
+  },
+  {
+    id: 'b4',
+    name: 'Entoto Specialty Coffee Roasters',
+    amharicName: 'እንጦጦ ልዩ ቡና መቁያ',
+    tin: '0045678901',
+    owner: 'Meron Alemu',
+    sector: 'Food & Beverage',
+    subCity: 'Arada',
+    woreda: '02',
+    permitsCount: 2,
+    status: 'Active',
+    registrationDate: '2023-01-25',
+    phone: '+251 911 876 543',
+    email: 'meron@entotocoffee.et',
+    telegram: '@meron_coffee',
+    coordinates: '9.0365° N, 38.7523° E',
+  },
+  {
+    id: 'b5',
+    name: 'Zemen Pharma & Medical Supply',
+    amharicName: 'ዘመን ፋርማ እና ህክምና አቅርቦት',
+    tin: '0056789012',
+    owner: 'Dr. Elias Kebede',
+    sector: 'Healthcare',
+    subCity: 'Lideta',
+    woreda: '04',
+    permitsCount: 3,
+    status: 'Active',
+    registrationDate: '2020-08-12',
+    phone: '+251 911 445 566',
+    email: 'elias@zemenpharma.et',
+    telegram: '@dr_elias_zemen',
+    coordinates: '9.0112° N, 38.7389° E',
+  },
+  {
+    id: 'b6',
+    name: 'Merkato Grand Trading PLC',
+    amharicName: 'መርካቶ ግራንድ ትሬዲንግ',
+    tin: '0067890123',
+    owner: 'Abebe Kassahun',
+    sector: 'Retail & Trade',
+    subCity: 'Addis Ketema',
+    woreda: '01',
+    permitsCount: 1,
+    status: 'Pending Review',
+    registrationDate: '2024-02-10',
+    phone: '+251 911 998 877',
+    email: 'abebe@merkatotrade.et',
+    telegram: '@abebe_merkato',
+    coordinates: '9.0319° N, 38.7371° E',
+  },
+  {
+    id: 'b7',
+    name: 'Ethio-Horizon Freight & Logistics',
+    amharicName: 'ኢትዮ-ሆራይዘን ትራንስፖርት እና ሎጂስቲክስ',
+    tin: '0078901234',
+    owner: 'Mulugeta Tesfaye',
+    sector: 'Logistics',
+    subCity: 'Akaky Kaliti',
+    woreda: '07',
+    permitsCount: 2,
+    status: 'Suspended',
+    registrationDate: '2018-05-30',
+    phone: '+251 911 332 211',
+    email: 'mulugeta@ethiohorizon.et',
+    telegram: '@mulugeta_freight',
+    coordinates: '8.8952° N, 38.7891° E',
+  },
 ];
 
-export const PERMITS = [
-  // Active (10)
-  { id: "p1", businessId: "b1", businessName: "Habesha Restaurant PLC", type: "Trade License", issueDate: "2024-01-15", expiryDate: "2025-01-15", status: "Active", permitNumber: "BP-2024-0012", owner: "Dawit Bekele" },
-  { id: "p2", businessId: "b2", businessName: "Addis Ababa Pharmacy", type: "Health & Sanitation", issueDate: "2024-02-10", expiryDate: "2025-02-10", status: "Active", permitNumber: "BP-2024-0045", owner: "Selamawit Tadesse" },
-  { id: "p3", businessId: "b3", businessName: "Merkato General Trading", type: "Trade License", issueDate: "2024-03-20", expiryDate: "2025-03-20", status: "Active", permitNumber: "BP-2024-0089", owner: "Elias Lemma" },
-  { id: "p4", businessId: "b6", businessName: "Kirkos Engineering PLC", type: "Construction Permit", issueDate: "2024-05-15", expiryDate: "2025-05-15", status: "Active", permitNumber: "BP-2024-0156", owner: "Abenezer Kebede" },
-  { id: "p5", businessId: "b7", businessName: "Yeka Medical Center", type: "Health Facility Permit", issueDate: "2024-06-10", expiryDate: "2025-06-10", status: "Active", permitNumber: "BP-2024-0212", owner: "Dr. Aster Ayele" },
-  { id: "p6", businessId: "b9", businessName: "Gullele Coffee Export", type: "Trade License", issueDate: "2024-07-05", expiryDate: "2025-07-05", status: "Active", permitNumber: "BP-2024-0331", owner: "Zenebech Guta" },
-  { id: "p7", businessId: "b10", businessName: "Akaki Textile Factory", type: "Trade License", issueDate: "2024-08-12", expiryDate: "2025-08-12", status: "Active", permitNumber: "BP-2024-0445", owner: "Government Office" },
-  { id: "p8", businessId: "b11", businessName: "Piassa Book Store", type: "Trade License", issueDate: "2024-09-20", expiryDate: "2025-09-20", status: "Active", permitNumber: "BP-2024-0512", owner: "Tewodros Kassahun" },
-  { id: "p9", businessId: "b13", businessName: "Kolfe Bakery", type: "Food Safety", issueDate: "2024-10-15", expiryDate: "2025-10-15", status: "Active", permitNumber: "BP-2024-0678", owner: "Meseret Hailu" },
-  { id: "p10", businessId: "b15", businessName: "Sarbet Language School", type: "Trade License", issueDate: "2024-11-20", expiryDate: "2025-11-20", status: "Active", permitNumber: "BP-2024-0789", owner: "Helen Berhe" },
-  
-  // Pending (5)
-  { id: "p11", businessId: "b12", businessName: "Megenagna IT Solutions", type: "Trade License", issueDate: "2024-11-01", expiryDate: "2025-11-01", status: "Pending", permitNumber: "BP-2024-0112", owner: "Sara Kebede" },
-  { id: "p12", businessId: "b14", businessName: "CMC Hardware", type: "Trade License", issueDate: "2024-11-05", expiryDate: "2025-11-05", status: "Pending", permitNumber: "BP-2024-0223", owner: "Yared Negusse" },
-  { id: "p13", businessId: "b5", businessName: "Bole Supermarket", type: "Food & Beverage Safety", issueDate: "2024-11-10", expiryDate: "2025-11-10", status: "Pending", permitNumber: "BP-2024-0334", owner: "Yonas Mengistu" },
-  { id: "p14", businessId: "b4", businessName: "Ethiopian Sky Hotels", type: "Health Facility Permit", issueDate: "2024-11-15", expiryDate: "2025-11-15", status: "Pending", permitNumber: "BP-2024-0445", owner: "Makeda Wolde" },
-  { id: "p15", businessId: "b1", businessName: "Habesha Restaurant PLC", type: "Fire Safety", issueDate: "2024-11-20", expiryDate: "2025-11-20", status: "Pending", permitNumber: "BP-2024-0556", owner: "Dawit Bekele" },
-
-  // Expiring Soon (4)
-  { id: "p16", businessId: "b1", businessName: "Habesha Restaurant PLC", type: "Food & Beverage Safety", issueDate: "2024-05-10", expiryDate: "2026-06-01", status: "Active", permitNumber: "BP-2024-0046", owner: "Dawit Bekele" },
-  { id: "p17", businessId: "b2", businessName: "Addis Ababa Pharmacy", type: "Business License", issueDate: "2024-05-15", expiryDate: "2026-06-05", status: "Active", permitNumber: "BP-2024-0047", owner: "Selamawit Tadesse" },
-  { id: "p18", businessId: "b3", businessName: "Merkato General Trading", type: "Food Safety", issueDate: "2024-05-20", expiryDate: "2026-06-10", status: "Active", permitNumber: "BP-2024-0048", owner: "Elias Lemma" },
-  { id: "p19", businessId: "b4", businessName: "Ethiopian Sky Hotels", type: "Fire Safety", issueDate: "2024-05-25", expiryDate: "2026-06-15", status: "Active", permitNumber: "BP-2024-0049", owner: "Makeda Wolde" },
-
-  // Expired (4)
-  { id: "p20", businessId: "b8", businessName: "Lideta Auto Parts", type: "Trade License", issueDate: "2023-01-10", expiryDate: "2024-01-10", status: "Expired", permitNumber: "BP-2023-0112", owner: "Girma Tesfaye" },
-  { id: "p21", businessId: "b1", businessName: "Habesha Restaurant PLC", type: "Alcohol Sale License", issueDate: "2023-02-15", expiryDate: "2024-02-15", status: "Expired", permitNumber: "BP-2023-0223", owner: "Dawit Bekele" },
-  { id: "p22", businessId: "b5", businessName: "Bole Supermarket", type: "Trade License", issueDate: "2023-03-20", expiryDate: "2024-03-20", status: "Expired", permitNumber: "BP-2023-0334", owner: "Yonas Mengistu" },
-  { id: "p23", businessId: "b10", businessName: "Akaki Textile Factory", type: "Fire Safety", issueDate: "2023-04-25", expiryDate: "2024-04-25", status: "Expired", permitNumber: "BP-2023-0445", owner: "Government Office" },
-
-  // Revoked (2)
-  { id: "p24", businessId: "b13", businessName: "Kolfe Bakery", type: "Health Facility Permit", issueDate: "2024-01-01", expiryDate: "2025-01-01", status: "Revoked", permitNumber: "BP-2024-9988", owner: "Meseret Hailu" },
-  { id: "p25", businessId: "b14", businessName: "CMC Hardware", type: "Fire Safety", issueDate: "2024-02-01", expiryDate: "2025-02-01", status: "Revoked", permitNumber: "BP-2024-9977", owner: "Yared Negusse" }
-];
-
-
-export const RECENT_ALERTS = [
-  { id: '1', message: 'New Registration', business: 'Lucy Coffee PLC', type: 'PENDING', date: '2m ago' },
-  { id: '2', message: 'Permit Expiring', business: 'TotalEnergies Bole', type: 'WARNING', date: '14m ago' },
-  { id: '3', message: 'Payment Confirmed', business: 'Habesha Beer', type: 'SUCCESS', date: '1h ago' },
-];
-
-export const SECTOR_STATS = [
-  { name: 'Trade', count: 124, color: '#2563eb' },
-  { name: 'Services', count: 98, color: '#fbbf24' },
-  { name: 'Hospitality', count: 76, color: '#0ea5e9' },
-  { name: 'Other', count: 42, color: '#64748b' },
+export const MOCK_PERMITS: PermitRecord[] = [
+  {
+    id: 'p1',
+    permitNumber: 'BP-2024-0012',
+    businessId: 'b1',
+    businessName: 'Habesha Restaurant PLC',
+    owner: 'Dawit Bekele',
+    type: 'Trade License',
+    issueDate: '2025-05-12',
+    expiryDate: '2026-05-12',
+    status: 'Active',
+    daysLeft: 22,
+  },
+  {
+    id: 'p2',
+    permitNumber: 'BP-2024-0045',
+    businessId: 'b1',
+    businessName: 'Habesha Restaurant PLC',
+    owner: 'Dawit Bekele',
+    type: 'Health Certificate',
+    issueDate: '2025-10-01',
+    expiryDate: '2026-10-01',
+    status: 'Active',
+    daysLeft: 164,
+  },
+  {
+    id: 'p3',
+    permitNumber: 'BP-2024-0089',
+    businessId: 'b2',
+    businessName: 'Abyssinia Tech Solutions',
+    owner: 'Sara Tadesse',
+    type: 'Trade License',
+    issueDate: '2025-11-15',
+    expiryDate: '2026-11-15',
+    status: 'Active',
+    daysLeft: 209,
+  },
+  {
+    id: 'p4',
+    permitNumber: 'BP-2024-0112',
+    businessId: 'b3',
+    businessName: 'Nile Construction Group',
+    owner: 'Yohannes Haile',
+    type: 'Environmental Clearance',
+    issueDate: '2026-04-02',
+    expiryDate: '2027-04-02',
+    status: 'Pending',
+    daysLeft: 347,
+  },
+  {
+    id: 'p5',
+    permitNumber: 'BP-2024-0156',
+    businessId: 'b4',
+    businessName: 'Entoto Specialty Coffee Roasters',
+    owner: 'Meron Alemu',
+    type: 'Fire Safety',
+    issueDate: '2025-05-01',
+    expiryDate: '2026-05-01',
+    status: 'Active',
+    daysLeft: 11,
+  },
+  {
+    id: 'p6',
+    permitNumber: 'BP-2023-0112',
+    businessId: 'b5',
+    businessName: 'Zemen Pharma & Medical Supply',
+    owner: 'Dr. Elias Kebede',
+    type: 'Health Certificate',
+    issueDate: '2025-01-10',
+    expiryDate: '2026-01-10',
+    status: 'Expired',
+    daysLeft: -100,
+  },
+  {
+    id: 'p7',
+    permitNumber: 'BP-2024-9988',
+    businessId: 'b7',
+    businessName: 'Ethio-Horizon Freight & Logistics',
+    owner: 'Mulugeta Tesfaye',
+    type: 'Signage Permit',
+    issueDate: '2025-03-01',
+    expiryDate: '2026-03-01',
+    status: 'Revoked',
+    daysLeft: -50,
+  },
 ];
 
 export const REVENUE_DATA = [
-  { month: 'Jan', revenue: 4200 },
-  { month: 'Feb', revenue: 3800 },
-  { month: 'Mar', revenue: 5100 },
-  { month: 'Apr', revenue: 4600 },
-  { month: 'May', revenue: 6200 },
-  { month: 'Jun', revenue: 5800 },
-  { month: 'Jul', revenue: 7100 },
+  { month: 'Sep', revenue: 1850000, issuances: 310 },
+  { month: 'Oct', revenue: 2140000, issuances: 365 },
+  { month: 'Nov', revenue: 1980000, issuances: 340 },
+  { month: 'Dec', revenue: 2490000, issuances: 420 },
+  { month: 'Jan', revenue: 2780000, issuances: 475 },
+  { month: 'Feb', revenue: 2610000, issuances: 448 },
+  { month: 'Mar', revenue: 3120000, issuances: 530 },
+  { month: 'Apr', revenue: 3480000, issuances: 592 },
 ];
 
 export const REVENUE_WEEKLY = [
-  { month: 'Week 1', revenue: 1200 },
-  { month: 'Week 2', revenue: 1500 },
-  { month: 'Week 3', revenue: 1100 },
-  { month: 'Week 4', revenue: 1800 },
+  { month: 'Wk 1', revenue: 740000, issuances: 118 },
+  { month: 'Wk 2', revenue: 890000, issuances: 145 },
+  { month: 'Wk 3', revenue: 820000, issuances: 134 },
+  { month: 'Wk 4', revenue: 1030000, issuances: 195 },
 ];
 
 export const REVENUE_DAILY = [
-  { month: 'Mon', revenue: 400 },
-  { month: 'Tue', revenue: 350 },
-  { month: 'Wed', revenue: 500 },
-  { month: 'Thu', revenue: 450 },
-  { month: 'Fri', revenue: 600 },
-  { month: 'Sat', revenue: 200 },
-  { month: 'Sun', revenue: 150 },
+  { month: 'Mon', revenue: 165000, issuances: 28 },
+  { month: 'Tue', revenue: 210000, issuances: 36 },
+  { month: 'Wed', revenue: 195000, issuances: 31 },
+  { month: 'Thu', revenue: 245000, issuances: 42 },
+  { month: 'Fri', revenue: 280000, issuances: 49 },
 ];
 
 export const REVENUE_ANNUAL = [
-  { month: '2020', revenue: 42000 },
-  { month: '2021', revenue: 58000 },
-  { month: '2022', revenue: 71000 },
-  { month: '2023', revenue: 84000 },
-  { month: '2024', revenue: 92000 },
-];
-
-export const EXPIRY_TIMELINE = [
-  { day: 'Mon', count: 12 },
-  { day: 'Tue', count: 18 },
-  { day: 'Wed', count: 15 },
-  { day: 'Thu', count: 24 },
-  { day: 'Fri', count: 20 },
-  { day: 'Sat', count: 8 },
-  { day: 'Sun', count: 4 },
+  { month: '2022', revenue: 19400000, issuances: 3420 },
+  { month: '2023', revenue: 24800000, issuances: 4190 },
+  { month: '2024', revenue: 31200000, issuances: 5280 },
+  { month: '2025', revenue: 38900000, issuances: 6410 },
 ];
 
 export const PERMIT_DISTRIBUTION = [
-  { name: 'Hospitality', value: 35 },
-  { name: 'Retail', value: 25 },
-  { name: 'Healthcare', value: 15 },
-  { name: 'Tech', value: 10 },
-  { name: 'Others', value: 15 },
+  { name: 'Trade License', value: 45, color: '#E0522D' },
+  { name: 'Health Certificate', value: 24, color: '#1D1612' },
+  { name: 'Signage Permit', value: 16, color: '#7C6E63' },
+  { name: 'Fire Safety', value: 15, color: '#16A34A' },
 ];
 
-export const NOTIFICATIONS = [
-  { 
-    id: "n1", 
-    title: "Permit Expiration Warning", 
-    message: "Your Business License for Habesha Restaurant PLC (AACA-BL-2024-0012) will expire in 90 days. Please initiate renewal.",
-    timestamp: "2h ago",
-    type: "WARNING",
-    unread: true
-  },
-  { 
-    id: "n2", 
-    title: "New Policy Update", 
-    message: "Amended municipal business taxation laws for 2025 are now available for review in the system document center.",
-    timestamp: "5h ago",
-    type: "SYSTEM",
-    unread: true
-  },
-  { 
-    id: "n3", 
-    title: "Payment Confirmed", 
-    message: "Transaction ref #TX9901BA confirmed for Addis Pharmacy. Tax receipt for FY2024 is now downloadable.",
-    timestamp: "1d ago",
-    type: "SUCCESS",
-    unread: false
-  },
-  { 
-    id: "n4", 
-    title: "Verification Alert", 
-    message: "Urgent: Kirkos Construction needs to re-upload their building safety certification to maintain active status.",
-    timestamp: "2d ago",
-    type: "ALERT",
-    unread: false
-  }
+export const EXPIRY_TIMELINE = [
+  { day: '0–15 Days', range: '0–15 Days', count: 18 },
+  { day: '16–30 Days', range: '16–30 Days', count: 34 },
+  { day: '31–60 Days', range: '31–60 Days', count: 62 },
+  { day: '61–90 Days', range: '61–90 Days', count: 95 },
 ];
 
-export const AUDIT_LOGS = [
-  { id: "a1", timestamp: "2m ago", user: "Lidya Girma", action: "APPROVE_PERMIT", target: "Addis Pharmacy", type: "SUCCESS" },
-  { id: "a2", timestamp: "14m ago", user: "System", action: "AUTH_LOGIN", target: "Owner: Dawit Bekele", type: "SUCCESS" },
-  { id: "a3", timestamp: "1h ago", user: "Kassahun Tadesse", action: "REVOKE_LICENSE", target: "Yeka Hills Boutique", type: "ALERT" },
-  { id: "a4", timestamp: "3h ago", user: "Lidya Girma", action: "UPDATE_REGISTRY", target: "Desta IT Solutions", type: "SUCCESS" }
+export interface NotificationItem {
+  id: string;
+  title: string;
+  company: string;
+  channel: 'Telegram' | 'SMS' | 'Email';
+  status: 'Sent' | 'Pending' | 'Failed';
+  type: 'INFO' | 'SUCCESS' | 'WARNING';
+  timestamp: string;
+  date: string;
+  message?: string;
+}
+
+export const NOTIFICATIONS: NotificationItem[] = [
+  {
+    id: 'n1',
+    title: '30-Day Trade License Renewal Advisory',
+    company: 'Habesha Restaurant PLC',
+    channel: 'Telegram',
+    status: 'Sent',
+    type: 'WARNING',
+    timestamp: '10 mins ago',
+    date: '10 mins ago',
+    message: 'Permit BP-2024-0012 expires in 22 days. Complete digital tariff settlement to auto-renew.',
+  },
+  {
+    id: 'n2',
+    title: 'Environmental Dossier Inspection Scheduled',
+    company: 'Nile Construction Group',
+    channel: 'Email',
+    status: 'Sent',
+    type: 'INFO',
+    timestamp: '1 hour ago',
+    date: '1 hour ago',
+    message: 'Woreda 05 Field Officer Tewodros Solomon scheduled site verification for BP-2024-0112.',
+  },
+  {
+    id: 'n3',
+    title: 'Urgent Health Certificate Expiry Alert',
+    company: 'Zemen Pharma & Medical Supply',
+    channel: 'SMS',
+    status: 'Sent',
+    type: 'WARNING',
+    timestamp: '3 hours ago',
+    date: '3 hours ago',
+    message: 'Health Certificate BP-2023-0112 is overdue. Late penalty tariff applies after 15 days.',
+  },
+  {
+    id: 'n4',
+    title: 'Fire Safety Certificate Approved & Signed',
+    company: 'Entoto Specialty Coffee Roasters',
+    channel: 'Telegram',
+    status: 'Sent',
+    type: 'SUCCESS',
+    timestamp: 'Yesterday, 16:40',
+    date: 'Yesterday, 16:40',
+    message: 'Cryptographic QR seal generated for Permit BP-2024-0156.',
+  },
+  {
+    id: 'n5',
+    title: 'Signage Compliance Notice — Woreda 07',
+    company: 'Ethio-Horizon Freight & Logistics',
+    channel: 'SMS',
+    status: 'Failed',
+    type: 'WARNING',
+    timestamp: '2 days ago',
+    date: '2 days ago',
+    message: 'Gateway timeout on primary number; queued for secondary Telegram dispatch.',
+  },
 ];
+
+export interface AuditLogItem {
+  id: string;
+  timestamp: string;
+  actor: string;
+  user: string;
+  role: string;
+  action: string;
+  target: string;
+  ip: string;
+  type: 'INFO' | 'SUCCESS' | 'ALERT';
+}
+
+export const AUDIT_LOGS: AuditLogItem[] = [
+  {
+    id: 'a1',
+    timestamp: '2026-04-20 09:42:18',
+    actor: 'Lidya Girma',
+    user: 'Lidya Girma',
+    role: 'System Admin',
+    action: 'ISSUED_PERMIT',
+    target: 'Permit #BP-2024-0012 (Habesha Restaurant PLC)',
+    ip: '197.156.78.14',
+    type: 'SUCCESS',
+  },
+  {
+    id: 'a2',
+    timestamp: '2026-04-20 09:15:04',
+    actor: 'Kassahun Tadesse',
+    user: 'Kassahun Tadesse',
+    role: 'Municipal Clerk',
+    action: 'VERIFIED_TIN',
+    target: 'TIN 0023456789 (Abyssinia Tech Solutions)',
+    ip: '197.156.78.22',
+    type: 'INFO',
+  },
+  {
+    id: 'a3',
+    timestamp: '2026-04-19 17:28:51',
+    actor: 'Tewodros Solomon',
+    user: 'Tewodros Solomon',
+    role: 'Field Inspector',
+    action: 'LOGGED_INSPECTION',
+    target: 'Site Inspection #INS-904 (Bole Woreda 03)',
+    ip: '197.156.81.109',
+    type: 'SUCCESS',
+  },
+  {
+    id: 'a4',
+    timestamp: '2026-04-19 15:04:12',
+    actor: 'Lidya Girma',
+    user: 'Lidya Girma',
+    role: 'System Admin',
+    action: 'REVOKED_PERMIT',
+    target: 'Permit #BP-2024-9988 (Ethio-Horizon Freight)',
+    ip: '197.156.78.14',
+    type: 'ALERT',
+  },
+  {
+    id: 'a5',
+    timestamp: '2026-04-19 11:30:00',
+    actor: 'Automated Dispatch Engine',
+    user: 'Automated Dispatch Engine',
+    role: 'System Daemon',
+    action: 'SENT_RENEWAL_BATCH',
+    target: '34 Expiring Permits (Bole & Kirkos Sub-Cities)',
+    ip: '10.24.0.12',
+    type: 'INFO',
+  },
+];
+
+// Backward-compatible export aliases so existing page imports never fail
+export const BUSINESSES = MOCK_BUSINESSES;
+export const PERMITS = MOCK_PERMITS;

@@ -1,243 +1,377 @@
 import React, { useState } from 'react';
-import { Bell, Search, Filter, Mail, Send, Phone, Trash2, CheckCircle, Clock, Plus, User, AlertCircle, ChevronDown } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import {
+  Bell,
+  Search,
+  Mail,
+  Send,
+  Phone,
+  Trash2,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+} from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { BUSINESSES } from '../data/mockData';
+import { useAppData } from '../contexts/AppDataContext';
 import Modal from '../components/Modal';
 
 export default function NotificationCenter() {
   const { t } = useLanguage();
+  const { notifications, businesses, sendNotification, deleteNotification } =
+    useAppData();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [channelFilter, setChannelFilter] = useState<string>('ALL');
   const [isComposeModalOpen, setIsComposeModalOpen] = useState(false);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [selectedNoti, setSelectedNoti] = useState<number | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [formError, setFormError] = useState('');
+
   const [composeData, setComposeData] = useState({
-    recipient: '',
+    recipient: 'ALL',
     subject: '',
-    message: ''
+    message: '',
+    channel: 'Telegram' as 'Telegram' | 'SMS' | 'Email',
   });
 
-  const mockNotis = [
-    { title: '90 Day Expiry Alert: Habesha trading', company: 'Habesha Trading PLC', date: 'Today, 10:45 AM', type: 'WARNING', channel: 'Telegram' },
-    { title: 'Payment Confirmed: BP-2024-0012', company: 'Zelleke Steel', date: 'Yesterday, 02:15 PM', type: 'SUCCESS', channel: 'SMS' },
-    { title: 'New Registration Submitted', company: 'Addis Tech Solutions', date: 'Yesterday, 11:30 AM', type: 'INFO', channel: 'System' },
-    { title: 'Suspension Notice Sent', company: 'Oromia Coffee Exports', date: '2 days ago', type: 'DANGER', channel: 'Email' }
-  ];
+  const filteredNotis = notifications.filter((n) => {
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      n.title.toLowerCase().includes(q) ||
+      n.company.toLowerCase().includes(q) ||
+      (n.message && n.message.toLowerCase().includes(q));
+    const matchesChannel =
+      channelFilter === 'ALL' || n.channel === channelFilter;
+    return matchesSearch && matchesChannel;
+  });
 
   const handleComposeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsComposeModalOpen(false);
-      setComposeData({ recipient: '', subject: '', message: '' });
-    }, 1500);
-  };
-
-  const handleDelete = () => {
-    setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsDeleteModalOpen(false);
-      setSelectedNoti(null);
-    }, 1000);
+    if (!composeData.subject.trim() || !composeData.message.trim()) {
+      setFormError('Subject and message body are required.');
+      return;
+    }
+    setFormError('');
+    sendNotification({
+      recipient: composeData.recipient,
+      subject: composeData.subject,
+      message: composeData.message,
+      channel: composeData.channel,
+    });
+    setComposeData({
+      recipient: 'ALL',
+      subject: '',
+      message: '',
+      channel: 'Telegram',
+    });
+    setIsComposeModalOpen(false);
   };
 
   return (
-    <div className="space-y-8 animate-fade-in pb-12">
-      <div>
-        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">{t('notifications')}</h1>
-        <p className="text-slate-500 font-medium">Communication log for all business owners.</p>
+    <div className="space-y-8 pb-12">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E2DBD0]">
+        <div>
+          <h1 className="text-3xl font-display font-light text-[#1D1612] tracking-tight">
+            {t('notifications')}
+          </h1>
+          <p className="text-xs text-[#6E6258] mt-1">
+            Automated renewal dispatches across Telegram Bot, SMS Gateway, and Official Email
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setFormError('');
+            setIsComposeModalOpen(true);
+          }}
+          className="px-4 py-2.5 bg-[#E0522D] hover:bg-[#C84320] text-white text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer self-start sm:self-auto"
+        >
+          <Send size={14} />
+          <span>{t('composeMessage')}</span>
+        </button>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-6">
-        <div className="lg:w-80 space-y-6">
-           <div className="bg-white p-6 rounded-[32px] border border-slate-200 shadow-sm space-y-6">
-              <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Channels</h3>
-              <div className="space-y-2">
-                 {[
-                   { label: 'Telegram Bot', icon: Send, count: 12, color: 'blue' },
-                   { label: 'SMS Gateway', icon: Phone, count: 84, color: 'emerald' },
-                   { label: 'Direct Email', icon: Mail, count: 21, color: 'indigo' }
-                 ].map((c, i) => (
-                   <button key={i} className="w-full flex items-center justify-between p-4 bg-slate-50 rounded-2xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all cursor-pointer group">
-                      <div className="flex items-center gap-3">
-                         <c.icon size={16} className={`text-${c.color}-500`} />
-                         <span>{c.label}</span>
-                      </div>
-                      <span className="bg-white px-2 py-0.5 rounded-full text-[10px] font-black border border-slate-200">{c.count}</span>
-                   </button>
-                 ))}
-              </div>
-           </div>
-           
-           <div className="bg-slate-900 rounded-[32px] p-8 text-white space-y-6 relative overflow-hidden">
-              <div className="relative z-10 space-y-4">
-                 <Bell size={32} className="text-blue-500" />
-                 <h4 className="text-lg font-bold">Broadcast Center</h4>
-                 <p className="text-sm text-slate-400 font-medium leading-relaxed">Send manual alerts or reminders to all active business owners.</p>
-                 <button 
-                    onClick={() => setIsComposeModalOpen(true)}
-                    className="w-full py-4 bg-white text-slate-900 rounded-2xl font-bold text-xs hover:bg-slate-100 transition-all cursor-pointer"
-                 >
-                    {t('composeMessage')}
-                 </button>
-              </div>
-           </div>
-        </div>
-
-        <div className="flex-1 space-y-6">
-           <div className="bg-white p-4 rounded-[32px] border border-slate-200 shadow-sm flex items-center gap-4">
-              <div className="flex-1 relative">
-                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                 <input type="text" placeholder="Search notifications..." className="w-full bg-slate-50 border border-slate-100 rounded-2xl py-3 pl-12 pr-4 text-sm font-medium text-slate-400 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/10" />
-              </div>
-              <button className="p-3 bg-slate-50 text-slate-400 rounded-2xl hover:bg-slate-100 cursor-pointer">
-                 <Filter size={20} />
-              </button>
-           </div>
-
-           <div className="space-y-4">
-              {mockNotis.map((n, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                  className="bg-white p-6 rounded-[32px] border border-slate-200 shadow-sm flex items-center gap-6 group hover:shadow-xl transition-all"
-                >
-                   <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${
-                     n.type === 'SUCCESS' ? 'bg-emerald-50 text-emerald-600' :
-                     n.type === 'WARNING' ? 'bg-amber-50 text-amber-600' :
-                     n.type === 'DANGER' ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-600'
-                   }`}>
-                      {n.type === 'SUCCESS' ? <CheckCircle size={24} /> : n.type === 'WARNING' ? <Clock size={24} /> : <Bell size={24} />}
-                   </div>
-                   <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3 mb-1">
-                         <h4 className="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors uppercase tracking-tight truncate">{n.title}</h4>
-                         <span className="px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full text-[8px] font-black uppercase tracking-[0.2em]">{n.channel}</span>
-                      </div>
-                      <p className="text-sm font-medium text-slate-500 uppercase tracking-widest">{n.company}</p>
-                   </div>
-                   <div className="text-right shrink-0">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{n.date}</p>
-                      <button 
-                        onClick={() => { setSelectedNoti(i); setIsDeleteModalOpen(true); }}
-                        className="p-2 text-slate-200 hover:text-rose-500 transition-colors cursor-pointer"
-                      >
-                         <Trash2 size={18} />
-                      </button>
-                   </div>
-                </motion.div>
-              ))}
-           </div>
-        </div>
-      </div>
-      
-      {/* Compose Message Modal */}
-      <Modal 
-        isOpen={isComposeModalOpen} 
-        onClose={() => !isSubmitting && setIsComposeModalOpen(false)} 
-        title={t('composeMessage')}
-      >
-        <form onSubmit={handleComposeSubmit} className="space-y-6">
-          <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('recipient')}</label>
-            <div className="relative group">
-              <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-              <select 
-                required
-                value={composeData.recipient}
-                onChange={(e) => setComposeData({...composeData, recipient: e.target.value})}
-                className="w-full bg-slate-50 border border-slate-200 rounded-[20px] pl-12 pr-10 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all appearance-none cursor-pointer"
-              >
-                <option value="">{t('selectRecipient')}</option>
-                <option value="ALL">{t('broadcastMessage')}</option>
-                {BUSINESSES.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
-              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Channel Filter Sidebar */}
+        <div className="lg:col-span-4 space-y-4">
+          <div className="bg-[#FAF8F4] border border-[#D5CEC2] p-6 space-y-4">
+            <h2 className="text-sm font-display font-semibold text-[#1D1612] pb-3 border-b border-[#E2DBD0]">
+              Delivery Channels
+            </h2>
+            <div className="space-y-1.5">
+              {[
+                { id: 'ALL', label: 'All Dispatches', icon: Bell },
+                { id: 'Telegram', label: 'Telegram Bot', icon: Send },
+                { id: 'SMS', label: 'SMS Gateway', icon: Phone },
+                { id: 'Email', label: 'Direct Email', icon: Mail },
+              ].map((ch) => {
+                const count =
+                  ch.id === 'ALL'
+                    ? notifications.length
+                    : notifications.filter((n) => n.channel === ch.id).length;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => setChannelFilter(ch.id)}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                      channelFilter === ch.id
+                        ? 'bg-[#1D1612] text-white font-semibold'
+                        : 'bg-white border border-[#E2DBD0] text-[#4A4039] hover:border-[#1D1612]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <ch.icon size={14} />
+                      <span>{ch.label}</span>
+                    </span>
+                    <span className="font-mono text-[11px] tabular-nums">
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('subject')}</label>
-            <input 
+          <div className="bg-[#23120B] text-[#FAF8F4] border border-[#3A2015] p-6 space-y-3">
+            <p className="font-mono text-[11px] text-[#E0522D]">
+              ::: BROADCAST ENGINE
+            </p>
+            <h3 className="text-base font-display font-medium text-white">
+              Proactive 30-Day Renewal Sweep
+            </h3>
+            <p className="text-xs text-[#C8BEB4] leading-relaxed">
+              Dispatches automated notices 30, 15, and 3 days prior to license expiration across all linked channels.
+            </p>
+          </div>
+        </div>
+
+        {/* Right Notification Stream */}
+        <div className="lg:col-span-8 space-y-4">
+          <div className="bg-[#FAF8F4] border border-[#D5CEC2] p-4">
+            <div className="relative">
+              <Search
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7D7065]"
+                size={15}
+              />
+              <input
+                type="text"
+                aria-label="Search notifications"
+                placeholder={t('searchNotifications')}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-white border border-[#D5CEC2] py-2.5 pl-9 pr-4 text-xs text-[#1D1612] placeholder:text-[#8C7F73] focus:outline-none focus:border-[#1D1612]"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {filteredNotis.map((n) => (
+              <div
+                key={n.id}
+                className="bg-[#FAF8F4] border border-[#D5CEC2] p-5 flex items-start justify-between gap-4"
+              >
+                <div className="flex items-start gap-3.5">
+                  <div className="mt-0.5">
+                    {n.type === 'SUCCESS' ? (
+                      <CheckCircle2 size={18} className="text-[#16A34A]" />
+                    ) : n.type === 'WARNING' ? (
+                      <Clock size={18} className="text-[#D97706]" />
+                    ) : (
+                      <Bell size={18} className="text-[#E0522D]" />
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#6E6258]">
+                      <span>{n.channel}</span>
+                      <span>·</span>
+                      <span>{n.company}</span>
+                      <span>·</span>
+                      <span>{n.date}</span>
+                    </div>
+                    <h3 className="text-sm font-display font-semibold text-[#1D1612]">
+                      {n.title}
+                    </h3>
+                    {n.message && (
+                      <p className="text-xs text-[#4A4039] leading-relaxed">
+                        {n.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setDeleteTargetId(n.id)}
+                  aria-label={`Delete notification ${n.title}`}
+                  className="p-1.5 text-[#8C7F73] hover:text-[#DC2626] transition-colors cursor-pointer shrink-0"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))}
+
+            {filteredNotis.length === 0 && (
+              <div className="py-12 text-center bg-[#FAF8F4] border border-[#D5CEC2] text-xs text-[#6E6258]">
+                No notifications match the current filter.
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Compose Broadcast Modal */}
+      <Modal
+        isOpen={isComposeModalOpen}
+        onClose={() => setIsComposeModalOpen(false)}
+        title={t('composeMessage')}
+      >
+        <form onSubmit={handleComposeSubmit} className="space-y-4">
+          {formError && (
+            <div
+              role="alert"
+              className="p-3 bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#DC2626]"
+            >
+              {formError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="noti-recipient"
+                className="block text-xs font-medium text-[#4A4039] mb-1"
+              >
+                {t('recipient')}
+              </label>
+              <select
+                id="noti-recipient"
+                value={composeData.recipient}
+                onChange={(e) =>
+                  setComposeData({ ...composeData, recipient: e.target.value })
+                }
+                className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612]"
+              >
+                <option value="ALL">{t('broadcastMessage')}</option>
+                {businesses.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="noti-channel"
+                className="block text-xs font-medium text-[#4A4039] mb-1"
+              >
+                Delivery Channel
+              </label>
+              <select
+                id="noti-channel"
+                value={composeData.channel}
+                onChange={(e) =>
+                  setComposeData({
+                    ...composeData,
+                    channel: e.target.value as any,
+                  })
+                }
+                className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612]"
+              >
+                <option value="Telegram">Telegram Bot</option>
+                <option value="SMS">SMS Gateway</option>
+                <option value="Email">Official Email</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="noti-subject"
+              className="block text-xs font-medium text-[#4A4039] mb-1"
+            >
+              {t('subject')} *
+            </label>
+            <input
+              id="noti-subject"
+              type="text"
               required
-              type="text" 
               value={composeData.subject}
-              onChange={(e) => setComposeData({...composeData, subject: e.target.value})}
-              placeholder="Enter subject"
-              className="w-full bg-slate-50 border border-slate-200 rounded-[20px] px-6 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all placeholder:text-slate-300" 
+              onChange={(e) =>
+                setComposeData({ ...composeData, subject: e.target.value })
+              }
+              placeholder="e.g. 30-Day License Renewal Directive"
+              className="w-full bg-white border border-[#D5CEC2] px-3 py-2 text-xs text-[#1D1612]"
             />
           </div>
 
-          <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('message')}</label>
-            <textarea 
-              required
+          <div>
+            <label
+              htmlFor="noti-message"
+              className="block text-xs font-medium text-[#4A4039] mb-1"
+            >
+              {t('message')} *
+            </label>
+            <textarea
+              id="noti-message"
               rows={4}
+              required
               value={composeData.message}
-              onChange={(e) => setComposeData({...composeData, message: e.target.value})}
-              placeholder="Type your message here..."
-              className="w-full bg-slate-50 border border-slate-200 rounded-[20px] px-6 py-4 text-sm font-bold text-slate-900 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all placeholder:text-slate-300 resize-none"
+              onChange={(e) =>
+                setComposeData({ ...composeData, message: e.target.value })
+              }
+              placeholder="Enter official municipal communication..."
+              className="w-full bg-white border border-[#D5CEC2] p-3 text-xs text-[#1D1612]"
             />
           </div>
 
-          <div className="pt-4 flex gap-4">
-            <button 
+          <div className="pt-4 border-t border-[#E2DBD0] flex justify-end gap-3">
+            <button
               type="button"
-              disabled={isSubmitting}
               onClick={() => setIsComposeModalOpen(false)}
-              className="flex-1 py-4 bg-slate-50 text-slate-500 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-slate-100 transition-all cursor-pointer"
+              className="px-4 py-2 bg-[#EFECE4] text-xs font-medium text-[#1D1612] cursor-pointer"
             >
               {t('cancel')}
             </button>
-            <button 
+            <button
               type="submit"
-              disabled={isSubmitting}
-              className="flex-[2] py-4 bg-blue-600 text-white rounded-xl font-black text-xs uppercase tracking-widest hover:bg-blue-700 transition-all shadow-xl shadow-blue-500/25 cursor-pointer flex items-center justify-center gap-2"
+              className="px-5 py-2 bg-[#E0522D] text-white text-xs font-medium cursor-pointer"
             >
-              {isSubmitting ? (
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                <>
-                  <Send size={16} />
-                  {t('sendMessage')}
-                </>
-              )}
+              {t('sendMessage')}
             </button>
           </div>
         </form>
       </Modal>
 
-      {/* Delete Confirmation Modal */}
-      <Modal 
-        isOpen={isDeleteModalOpen} 
-        onClose={() => !isSubmitting && setIsDeleteModalOpen(false)} 
+      {/* Delete Notification Modal */}
+      <Modal
+        isOpen={Boolean(deleteTargetId)}
+        onClose={() => setDeleteTargetId(null)}
         title={t('deleteNotification')}
       >
-        <div className="space-y-6">
-          <div className="p-6 bg-rose-50 rounded-2xl border border-rose-100 flex gap-4">
-            <AlertCircle size={24} className="text-rose-500 shrink-0" />
-            <p className="text-sm font-medium text-rose-800 leading-relaxed">
-              {t('deleteWarning')}
-            </p>
+        <div className="space-y-5">
+          <div className="p-4 bg-[#FEF2F2] border border-[#FECACA] flex gap-3 text-xs text-[#991B1B]">
+            <AlertCircle size={18} className="shrink-0 text-[#DC2626]" />
+            <p>{t('deleteWarning')}</p>
           </div>
-          <div className="flex gap-4">
-            <button 
-              onClick={() => setIsDeleteModalOpen(false)}
-              className="flex-1 py-4 bg-slate-50 text-slate-500 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-slate-100 transition-all cursor-pointer"
+          <div className="flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setDeleteTargetId(null)}
+              className="px-4 py-2 bg-[#EFECE4] text-xs font-medium text-[#1D1612] cursor-pointer"
             >
               {t('cancel')}
             </button>
-            <button 
-              onClick={handleDelete}
-              disabled={isSubmitting}
-              className="flex-1 py-4 bg-rose-600 text-white rounded-xl font-black text-xs uppercase tracking-widest hover:bg-rose-700 transition-all shadow-xl shadow-rose-500/20 cursor-pointer flex items-center justify-center gap-2"
+            <button
+              type="button"
+              onClick={() => {
+                if (deleteTargetId) deleteNotification(deleteTargetId);
+                setDeleteTargetId(null);
+              }}
+              className="px-5 py-2 bg-[#DC2626] text-white text-xs font-medium cursor-pointer"
             >
-              {isSubmitting ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : t('delete')}
+              {t('delete')}
             </button>
           </div>
         </div>

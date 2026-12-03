@@ -1,219 +1,480 @@
 import React from 'react';
-import { 
-  FileCheck, Clock, Hourglass, AlertCircle, TrendingUp, FileText, Plus, BarChart2
+import {
+  FileCheck,
+  Clock,
+  Hourglass,
+  AlertCircle,
+  FileText,
+  Plus,
+  BarChart2,
+  ArrowUpRight,
+  Building2,
 } from 'lucide-react';
-import { 
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
-  PieChart, Pie, Cell, BarChart, Bar 
-} from 'recharts';
-import { motion } from 'motion/react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { REVENUE_DATA, PERMIT_DISTRIBUTION, EXPIRY_TIMELINE, AUDIT_LOGS } from '../data/mockData';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
-import { Badge } from '../../components/ui/badge';
-import { Button } from '../../components/ui/button';
+import { useAppData } from '../contexts/AppDataContext';
+import { calculatePermitKPIs } from '../lib/permitLogic';
+import { REVENUE_DATA, PERMIT_DISTRIBUTION, EXPIRY_TIMELINE } from '../data/mockData';
 
 interface AdminDashboardProps {
   onNavigate: (page: string) => void;
+  onSelectBusiness?: (id: string) => void;
+  onSelectPermit?: (id: string) => void;
 }
 
-export default function AdminDashboard({ onNavigate }: AdminDashboardProps) {
+export default function AdminDashboard({
+  onNavigate,
+  onSelectBusiness,
+  onSelectPermit,
+}: AdminDashboardProps) {
   const { t } = useLanguage();
+  const { permits, businesses, auditLogs } = useAppData();
+
+  const kpiStats = calculatePermitKPIs(permits);
 
   const kpis = [
-    { label: t('totalActive'), value: '2,847', trend: '+12%', icon: FileCheck, color: 'gold' },
-    { label: t('expiringSoon'), value: '143', trend: '+5%', icon: Clock, color: 'gold' },
-    { label: t('pendingApproval'), value: '38', trend: '-2%', icon: Hourglass, color: 'gold' },
-    { label: t('overdue'), value: '67', trend: '+8%', icon: AlertCircle, color: 'gold' },
+    {
+      label: t('totalActive'),
+      value: String(kpiStats.totalActive),
+      sub: `${kpiStats.complianceRate}% Compliance Rate`,
+      icon: FileCheck,
+      accent: '#16A34A',
+      action: () => onNavigate('permits'),
+    },
+    {
+      label: t('expiringSoon'),
+      value: String(kpiStats.expiringSoon),
+      sub: '30-Day Renewal Window',
+      icon: Clock,
+      accent: '#D97706',
+      action: () => onNavigate('permits'),
+    },
+    {
+      label: t('pendingApproval'),
+      value: String(kpiStats.pendingApproval),
+      sub: 'Awaiting Officer Review',
+      icon: Hourglass,
+      accent: '#1D1612',
+      action: () => onNavigate('permits'),
+    },
+    {
+      label: t('overdue'),
+      value: String(kpiStats.overdueOrRevoked),
+      sub: 'Expired or Revoked',
+      icon: AlertCircle,
+      accent: '#DC2626',
+      action: () => onNavigate('permits'),
+    },
   ];
 
-  const sectorColors = ['#D4AF37', '#C5A059', '#E6C687', '#A39171', '#8E8066', '#B89742'];
+  const maxRev = Math.max(...REVENUE_DATA.map((d) => d.revenue), 1);
+  const maxExp = Math.max(...EXPIRY_TIMELINE.map((d) => d.count), 1);
 
   return (
-    <div className="space-y-8 animate-fade-in pb-12 bg-[#0C0C0C] text-[#E5C158] p-2">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-serif font-normal text-[#D4AF37] tracking-tight">{t('welcome')}, Lidya</h1>
-        <p className="text-[#A39171] font-medium">{t('districtOverview')}</p>
+    <div className="space-y-8 pb-12">
+      {/* Top Executive Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E2DBD0]">
+        <div>
+          <div className="flex items-center gap-2 text-xs text-[#6E6258] mb-1">
+            <span>Addis Ababa City Administration</span>
+            <span aria-hidden="true">·</span>
+            <span>Bole Sub-City Woreda 03</span>
+          </div>
+          <h1 className="text-3xl font-display font-light text-[#1D1612] tracking-tight">
+            {t('welcome')}, Lidya Girma
+          </h1>
+          <p className="text-xs text-[#6E6258] mt-1">{t('districtOverview')}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => onNavigate('businesses')}
+            className="px-4 py-2.5 bg-[#FAF8F4] border border-[#D5CEC2] hover:border-[#1D1612] text-xs font-medium text-[#1D1612] flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Building2 size={14} />
+            <span>{t('registerBusiness')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('permits')}
+            className="px-4 py-2.5 bg-[#E0522D] hover:bg-[#C84320] text-white text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Plus size={14} />
+            <span>{t('issuePermit')}</span>
+          </button>
+        </div>
       </div>
 
-      {/* KPI Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {kpis.map((kpi, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1 }}
+      {/* 4-Column KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {kpis.map((kpi) => (
+          <button
+            key={kpi.label}
+            type="button"
+            onClick={kpi.action}
+            className="bg-[#FAF8F4] border border-[#D5CEC2] hover:border-[#1D1612] p-6 text-left transition-colors cursor-pointer group"
           >
-            <Card className="bg-[#141414] border border-[#C5A059]/25 hover:border-[#D4AF37] transition-all shadow-xl rounded-2xl">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-10 h-10 rounded-full bg-[#1A1A1A] border border-[#C5A059]/30 flex items-center justify-center text-[#D4AF37]">
-                    <kpi.icon size={20} />
-                  </div>
-                  <Badge
-                    className="text-[10px] font-bold bg-[#1A1A1A] text-[#D4AF37] border border-[#C5A059]/30"
-                  >
-                    <TrendingUp size={10} className={`mr-1 ${kpi.trend.startsWith('-') ? 'rotate-180' : ''}`} />
-                    {kpi.trend}
-                  </Badge>
-                </div>
-                <p className="text-[10px] font-medium text-[#C5A059] uppercase tracking-widest leading-none mb-2">{kpi.label}</p>
-                <h3 className="text-3xl font-serif text-[#E5C158]">{kpi.value}</h3>
-              </CardContent>
-            </Card>
-          </motion.div>
+            <div className="flex items-center justify-between text-xs text-[#6E6258] mb-4">
+              <span>{kpi.label}</span>
+              <kpi.icon size={16} style={{ color: kpi.accent }} />
+            </div>
+            <div className="flex items-baseline justify-between">
+              <span className="text-3xl font-display font-semibold text-[#1D1612] font-mono tabular-nums">
+                {kpi.value}
+              </span>
+              <span className="text-[11px] text-[#6E6258] group-hover:text-[#1D1612] transition-colors">
+                {kpi.sub}
+              </span>
+            </div>
+          </button>
         ))}
       </div>
 
-      {/* Charts Layer 1 */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-        <Card className="lg:col-span-3 rounded-3xl bg-[#141414] border border-[#C5A059]/25 shadow-xl text-[#E5C158]">
-          <CardHeader className="p-8 pb-0">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-xl font-serif font-normal text-[#D4AF37]">{t('permitIssuancesChart')}</CardTitle>
-              <div className="flex gap-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-[#D4AF37]" />
-                  <span className="text-[10px] font-medium text-[#C5A059] uppercase">{t('issued')}</span>
+      {/* Charts Layer 1: Issuance Trend & Sector Distribution */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Monthly Permit Issuance Trend (SVG Area & Line) */}
+        <div className="lg:col-span-7 bg-[#FAF8F4] border border-[#D5CEC2] p-6 sm:p-8 flex flex-col justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-6 border-b border-[#E2DBD0]">
+            <div>
+              <h2 className="text-base font-display font-semibold text-[#1D1612]">
+                {t('permitIssuancesChart')}
+              </h2>
+              <p className="text-xs text-[#6E6258] mt-0.5">
+                Monthly license deployments & tariff collections across 11 sub-cities
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5 text-xs text-[#574C44] shrink-0 whitespace-nowrap">
+              <span>Issued Licenses</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-[#16A34A]">+18.4% YoY</span>
+            </div>
+          </div>
+
+          <div className="pt-6">
+            <svg
+              viewBox="0 0 560 210"
+              className="w-full h-52 overflow-visible"
+              role="img"
+              aria-label="Monthly permit issuances chart"
+            >
+              <defs>
+                <linearGradient id="dashIssuanceFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#E0522D" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#E0522D" stopOpacity="0.0" />
+                </linearGradient>
+              </defs>
+
+              {[0, 0.25, 0.5, 0.75, 1].map((tStep, idx) => {
+                const y = 20 + tStep * 150;
+                return (
+                  <line
+                    key={idx}
+                    x1={32}
+                    y1={y}
+                    x2={540}
+                    y2={y}
+                    stroke="#E2DBD0"
+                    strokeDasharray="2 3"
+                  />
+                );
+              })}
+
+              {(() => {
+                const pts = REVENUE_DATA.map((d, i) => {
+                  const x = 45 + (i * 480) / Math.max(REVENUE_DATA.length - 1, 1);
+                  const y = 170 - (d.revenue / maxRev) * 140;
+                  return { x, y, ...d };
+                });
+                const linePath = pts
+                  .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`)
+                  .join(' ');
+                const areaPath = `${linePath} L ${pts[pts.length - 1].x} 170 L ${pts[0].x} 170 Z`;
+
+                return (
+                  <>
+                    <path d={areaPath} fill="url(#dashIssuanceFill)" />
+                    <path
+                      d={linePath}
+                      fill="none"
+                      stroke="#E0522D"
+                      strokeWidth="2.2"
+                    />
+                    {pts.map((p) => (
+                      <g key={p.month}>
+                        <circle
+                          cx={p.x}
+                          cy={p.y}
+                          r="3.5"
+                          fill="#FAF8F4"
+                          stroke="#1D1612"
+                          strokeWidth="2"
+                        />
+                        <text
+                          x={p.x}
+                          y={p.y - 10}
+                          textAnchor="middle"
+                          className="font-mono text-[10px] fill-[#1D1612]"
+                        >
+                          {p.revenue}
+                        </text>
+                        <text
+                          x={p.x}
+                          y={192}
+                          textAnchor="middle"
+                          className="font-mono text-[10px] fill-[#6E6258]"
+                        >
+                          {p.month}
+                        </text>
+                      </g>
+                    ))}
+                  </>
+                );
+              })()}
+            </svg>
+          </div>
+        </div>
+
+        {/* Sector Distribution Breakdown */}
+        <div className="lg:col-span-5 bg-[#FAF8F4] border border-[#D5CEC2] p-6 sm:p-8 flex flex-col justify-between">
+          <div className="pb-6 border-b border-[#E2DBD0]">
+            <h2 className="text-base font-display font-semibold text-[#1D1612]">
+              {t('sectorTitle')}
+            </h2>
+            <p className="text-xs text-[#6E6258] mt-0.5">
+              Registered commercial entities by primary industry classification
+            </p>
+          </div>
+
+          <div className="space-y-4 py-6">
+            {PERMIT_DISTRIBUTION.map((sector, idx) => (
+              <div key={sector.name} className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-[#1D1612]">
+                    0{idx + 1}. {sector.name}
+                  </span>
+                  <span className="font-mono text-xs font-semibold text-[#1D1612] tabular-nums">
+                    {sector.value}%
+                  </span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-[#E6C687]" />
-                  <span className="text-[10px] font-medium text-[#C5A059] uppercase">{t('renewed')}</span>
+                <div className="h-2 bg-[#EFECE4] overflow-hidden">
+                  <div
+                    className={idx === 0 ? 'h-full bg-[#E0522D]' : 'h-full bg-[#1D1612]'}
+                    style={{ width: `${sector.value}%` }}
+                  />
                 </div>
               </div>
-            </div>
-          </CardHeader>
-          <CardContent className="p-8">
-            <div className="h-[300px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={REVENUE_DATA}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(197, 160, 89, 0.15)" />
-                  <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 500, fill: '#A39171' }} dy={10} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 500, fill: '#A39171' }} />
-                  <Tooltip contentStyle={{ backgroundColor: '#1A1A1A', borderRadius: '16px', border: '1px solid rgba(197, 160, 89, 0.3)', color: '#E5C158', fontSize: '12px', fontWeight: '500' }} />
-                  <Line type="monotone" dataKey="revenue" stroke="#D4AF37" strokeWidth={3} dot={false} activeDot={{ r: 6, strokeWidth: 0 }} />
-                  <Line type="monotone" dataKey="revenue" stroke="#E6C687" strokeWidth={3} dot={false} strokeDasharray="5 5" opacity={0.6} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
+            ))}
+          </div>
 
-        <Card className="lg:col-span-2 rounded-3xl bg-[#141414] border border-[#C5A059]/25 shadow-xl text-[#E5C158]">
-          <CardHeader className="p-8 pb-0">
-            <CardTitle className="text-xl font-serif font-normal text-[#D4AF37]">{t('sectorTitle')}</CardTitle>
-          </CardHeader>
-          <CardContent className="p-8">
-            <div className="h-[240px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={PERMIT_DISTRIBUTION} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                    {PERMIT_DISTRIBUTION.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={sectorColors[index % sectorColors.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
+          <div className="pt-4 border-t border-[#E2DBD0] flex items-center justify-between text-xs text-[#6E6258]">
+            <span>Total Registered Businesses: {businesses.length}</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('reports')}
+              className="text-[#1D1612] font-medium hover:text-[#E0522D] transition-colors cursor-pointer"
+            >
+              Full Analytics →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Layer 2: Live Permit Ledger & Recent Relational Audit Feed */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Live Operational Permits Table */}
+        <div className="lg:col-span-7 bg-[#FAF8F4] border border-[#D5CEC2] p-6 sm:p-8">
+          <div className="flex items-center justify-between pb-5 border-b border-[#E2DBD0]">
+            <div>
+              <h2 className="text-base font-display font-semibold text-[#1D1612]">
+                Recent Operational Licenses
+              </h2>
+              <p className="text-xs text-[#6E6258] mt-0.5">
+                Click any permit record to inspect its bilingual certificate or log an inspection
+              </p>
             </div>
-            <div className="grid grid-cols-2 gap-4 mt-4">
-              {PERMIT_DISTRIBUTION.slice(0, 4).map((entry, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: sectorColors[i] }} />
-                  <span className="text-xs font-bold text-slate-600">{entry.name}</span>
-                  <span className="text-[10px] font-black ml-auto">{entry.value}%</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('permits')}
+              className="text-xs font-medium text-[#1D1612] hover:text-[#E0522D] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {t('viewAll')} →
+            </button>
+          </div>
+
+          <div className="overflow-x-auto pt-3">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E2DBD0] text-[10px] font-mono text-[#7D7065] uppercase">
+                  <th className="py-2.5 pr-3">Permit ID</th>
+                  <th className="py-2.5 px-3">Business Entity</th>
+                  <th className="py-2.5 px-3">Category</th>
+                  <th className="py-2.5 px-3">Expiry</th>
+                  <th className="py-2.5 pl-3 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EFECE4] text-xs">
+                {permits.slice(0, 6).map((p) => (
+                  <tr
+                    key={p.id}
+                    onClick={() =>
+                      onSelectPermit ? onSelectPermit(p.id) : onNavigate('permits')
+                    }
+                    className="hover:bg-white transition-colors cursor-pointer"
+                  >
+                    <td className="py-3 pr-3 font-mono text-[#E0522D] font-medium tabular-nums">
+                      {p.permitNumber}
+                    </td>
+                    <td className="py-3 px-3 font-medium text-[#1D1612]">
+                      {p.businessName}
+                    </td>
+                    <td className="py-3 px-3 text-[#6E6258]">{p.type}</td>
+                    <td className="py-3 px-3 font-mono text-[#574C44] tabular-nums">
+                      {p.expiryDate}
+                    </td>
+                    <td className="py-3 pl-3 text-right font-mono">
+                      <span
+                        className={
+                          p.status === 'Active'
+                            ? 'text-[#16A34A] font-semibold'
+                            : p.status === 'Pending'
+                            ? 'text-[#D97706] font-semibold'
+                            : 'text-[#DC2626] font-semibold'
+                        }
+                      >
+                        {p.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Expiry Timeline & Recent Audit Feed */}
+        <div className="lg:col-span-5 flex flex-col gap-6">
+          {/* Weekly Expiry Bar Strip */}
+          <div className="bg-[#FAF8F4] border border-[#D5CEC2] p-6">
+            <div className="flex items-center justify-between pb-4 border-b border-[#E2DBD0]">
+              <h2 className="text-sm font-display font-semibold text-[#1D1612]">
+                {t('expiryTimeline')}
+              </h2>
+              <span className="font-mono text-[11px] text-[#6E6258]">90-Day Window</span>
+            </div>
+            <div className="grid grid-cols-4 gap-3 items-end h-28 pt-4">
+              {EXPIRY_TIMELINE.map((item) => {
+                const hPct = Math.round((item.count / maxExp) * 100);
+                return (
+                  <div
+                    key={item.day}
+                    className="flex flex-col items-center justify-end h-full gap-1.5"
+                  >
+                    <span className="font-mono text-[10px] text-[#1D1612] tabular-nums">
+                      {item.count}
+                    </span>
+                    <div className="w-full bg-[#EFECE4] h-16 flex items-end">
+                      <div
+                        className="w-full bg-[#1D1612] hover:bg-[#E0522D] transition-colors"
+                        style={{ height: `${hPct}%` }}
+                      />
+                    </div>
+                    <span className="font-mono text-[10px] text-[#7D7065]">
+                      {item.day}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Recent Audit Activity */}
+          <div className="bg-[#FAF8F4] border border-[#D5CEC2] p-6 flex-1">
+            <div className="flex items-center justify-between pb-4 border-b border-[#E2DBD0]">
+              <h2 className="text-sm font-display font-semibold text-[#1D1612]">
+                {t('recentActivity')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => onNavigate('audit')}
+                className="text-xs font-medium text-[#1D1612] hover:text-[#E0522D] transition-colors cursor-pointer"
+              >
+                {t('viewAll')} →
+              </button>
+            </div>
+            <div className="divide-y divide-[#EFECE4] pt-2">
+              {auditLogs.slice(0, 4).map((log) => (
+                <div
+                  key={log.id}
+                  onClick={() => onNavigate('audit')}
+                  className="py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-white px-2 -mx-2 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-mono font-semibold text-[#1D1612] truncate">
+                      {log.action}
+                    </p>
+                    <p className="text-[11px] text-[#6E6258] truncate">
+                      {log.user} · {log.target}
+                    </p>
+                  </div>
+                  <span className="font-mono text-[10px] text-[#8C7F73] shrink-0">
+                    {log.timestamp}
+                  </span>
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
-      {/* Charts Layer 2 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <Card className="rounded-[32px]">
-          <CardHeader className="p-8 pb-0">
-            <CardTitle className="text-xl font-bold text-slate-900">{t('expiryTimeline')}</CardTitle>
-          </CardHeader>
-          <CardContent className="p-8">
-            <div className="h-[300px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={EXPIRY_TIMELINE}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }} dy={10} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }} />
-                  <Tooltip cursor={{ fill: '#f8fafc' }} />
-                  <Bar dataKey="count" fill="#2563EB" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[32px] flex flex-col">
-          <CardHeader className="p-8 pb-0">
+      {/* 3 Quick Action Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[
+          {
+            num: '01',
+            title: t('registerBusiness'),
+            desc: 'Enroll a commercial entity with 10-digit Federal TIN and Woreda address.',
+            icon: Building2,
+            onClick: () => onNavigate('businesses'),
+          },
+          {
+            num: '02',
+            title: t('issuePermit'),
+            desc: 'Generate a cryptographically signed operational license and QR payload.',
+            icon: FileText,
+            onClick: () => onNavigate('permits'),
+          },
+          {
+            num: '03',
+            title: t('generateReport'),
+            desc: 'Export municipal revenue collections and sub-city compliance metrics.',
+            icon: BarChart2,
+            onClick: () => onNavigate('reports'),
+          },
+        ].map((action) => (
+          <button
+            key={action.num}
+            type="button"
+            onClick={action.onClick}
+            className="bg-[#FAF8F4] border border-[#D5CEC2] hover:border-[#1D1612] p-6 text-left flex flex-col justify-between gap-4 transition-colors cursor-pointer group"
+          >
             <div className="flex items-center justify-between">
-              <CardTitle className="text-xl font-bold text-slate-900">{t('recentActivity')}</CardTitle>
-              <Button variant="link" onClick={() => onNavigate('audit')} className="text-xs font-black text-blue-600 uppercase tracking-widest p-0 h-auto cursor-pointer">
-                {t('viewAll')}
-              </Button>
+              <span className="font-mono text-xs text-[#E0522D]">{action.num}.</span>
+              <ArrowUpRight
+                size={16}
+                className="text-[#6E6258] group-hover:text-[#1D1612] transition-colors"
+              />
             </div>
-          </CardHeader>
-          <CardContent className="p-8 flex-1">
-            <div className="space-y-4">
-              {AUDIT_LOGS.map((log, i) => (
-                <motion.div
-                  key={log.id}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                  className="flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-50 transition-colors cursor-pointer group"
-                >
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs ${
-                    log.type === 'SUCCESS' ? 'bg-emerald-50 text-emerald-600' :
-                    log.type === 'ALERT' ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-600'
-                  }`}>
-                    {log.action.split('_')[0].charAt(0)}
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{log.action}</p>
-                    <p className="text-xs font-medium text-slate-400">{log.user} • {log.target}</p>
-                  </div>
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{log.timestamp}</p>
-                </motion.div>
-              ))}
+            <div>
+              <h3 className="text-base font-display font-semibold text-[#1D1612]">
+                {action.title}
+              </h3>
+              <p className="text-xs text-[#6E6258] mt-1 leading-relaxed">
+                {action.desc}
+              </p>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <QuickActionCard title={t('registerBusiness')} icon={Plus} color="blue" onClick={() => onNavigate('businesses')} />
-        <QuickActionCard title={t('issuePermit')} icon={FileText} color="indigo" onClick={() => onNavigate('permits')} />
-        <QuickActionCard title={t('generateReport')} icon={BarChart2} color="teal" onClick={() => onNavigate('reports')} />
+          </button>
+        ))}
       </div>
     </div>
-  );
-}
-
-function QuickActionCard({ title, icon: Icon, color, onClick }: { title: string; icon: any; color: string; onClick: () => void }) {
-  const { t } = useLanguage();
-  return (
-    <Card onClick={onClick} className="group hover:shadow-xl hover:-translate-y-1 hover:border-blue-200 transition-all cursor-pointer overflow-hidden relative rounded-[32px]">
-      <CardContent className="p-8">
-        <div className={`absolute top-0 right-0 w-32 h-32 opacity-[0.03] -mr-16 -mt-16 rounded-full bg-${color}-600 group-hover:scale-150 transition-transform duration-500`} />
-        <div className={`w-14 h-14 rounded-2xl mb-6 flex items-center justify-center transition-all ${
-          color === 'blue' ? 'bg-blue-50 text-blue-600' :
-          color === 'indigo' ? 'bg-indigo-50 text-indigo-600' : 'bg-teal-50 text-teal-600'
-        }`}>
-          <Icon size={28} />
-        </div>
-        <h4 className="text-xl font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{title}</h4>
-        <p className="text-sm font-medium text-slate-400 mt-2">{t('quickActionDesc')}</p>
-      </CardContent>
-    </Card>
   );
 }
